@@ -298,6 +298,8 @@
   }
 
   // ---------- הצופה ----------
+  const ICON_PAUSE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+  const ICON_PLAY = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>`;
   const viewer = { open: false, seq: [], idx: 0, start: 0, elapsed: 0, dur: 7000, paused: false, raf: 0 };
 
   function openChannel(chKey, slug) {
@@ -341,6 +343,7 @@
     if (i >= viewer.seq.length) return closeViewer();
     viewer.idx = i;
     viewer.elapsed = 0;
+    yt.on = false;
     setPaused(false);
     $("panel").classList.remove("open");
     [...$("bars").children].forEach((bar, j) => (bar.firstChild.style.width = j < i ? "100%" : "0"));
@@ -358,7 +361,7 @@
       viewer.elapsed = now - viewer.start;
       const p = Math.min(1, viewer.elapsed / viewer.dur);
       $("bars").children[viewer.idx].firstChild.style.width = p * 100 + "%";
-      if (p >= 1) return show(viewer.idx + 1);
+      if (p >= 1 && !(yt.on && yt.info)) return show(viewer.idx + 1);
     }
     viewer.raf = requestAnimationFrame(tick);
   }
@@ -409,9 +412,40 @@
     play();
   }
 
+  // ---------- סרטון מיוטיוב (דרך ה-API של הנגן המוטמע) ----------
+  const yt = { on: false, info: false, dur: 0, t: 0, fallback: 0 };
+  function ytCmd(func, args = []) {
+    const f = $("s-yt");
+    if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  }
+  function setupYt() {
+    Object.assign(yt, { on: true, info: false, dur: 0, t: 0 });
+    viewer.dur = 30000; // עד שהנגן מדווח על אורך הסרטון
+    const f = $("s-yt");
+    if (f) f.addEventListener("load", () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "s-yt" }), "*"));
+  }
+  window.addEventListener("message", (e) => {
+    if (!yt.on || !/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin || "")) return;
+    let d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    const info = d && d.info;
+    if (!info) return;
+    if (info.duration > 0) { yt.dur = info.duration; yt.info = true; }
+    if (typeof info.currentTime === "number") yt.t = info.currentTime;
+    if (yt.info && yt.dur > 0) {
+      viewer.dur = yt.dur * 1000;
+      viewer.elapsed = yt.t * 1000;
+      viewer.start = performance.now() - viewer.elapsed;
+    }
+    const last = !info.playlist || info.playlistIndex == null || info.playlistIndex >= info.playlist.length - 1;
+    if (info.playerState === 0 && last && viewer.open) show(viewer.idx + 1);
+  });
+
   function setPaused(p) {
     const v = $("s-video");
     if (v) { if (p) v.pause(); else v.play().catch(() => {}); }
+    if (yt.on && $("s-yt")) ytCmd(p ? "pauseVideo" : "playVideo");
+    const pb = $("v-pause");
+    if (pb) { pb.innerHTML = p ? ICON_PLAY : ICON_PAUSE; pb.setAttribute("aria-label", p ? "המשך" : "עצירה"); }
     viewer.paused = p;
     $("stage").classList.toggle("paused", p && !$("panel").classList.contains("open"));
   }
@@ -419,6 +453,7 @@
   function head(face, name, sub, extraClass = "") {
     return `<button class="ico" id="v-back" aria-label="חזרה">${ICON_BACK}</button>
       ${face}<div class="who"><b>${name}</b><small class="${extraClass}">${sub}</small></div>
+      <button class="ico" id="v-pause" aria-label="עצירה">${ICON_PAUSE}</button>
       <button class="ico" id="v-menu" aria-label="אפשרויות">${ICON_DOTS}</button>`;
   }
 
@@ -444,7 +479,7 @@
     const yt = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11}(\?playlist=[A-Za-z0-9_,-]+)?|videoseries\?list=[A-Za-z0-9_-]+)$/.test(a.video_url || "");
     document.getElementById("stage").classList.toggle("has-yt", yt);
     $("s-media").innerHTML = yt
-      ? `<div class="s-img s-yt"><iframe src="${esc(a.video_url)}${a.video_url.includes("?") ? "&" : "?"}rel=0&modestbranding=1&playsinline=1" title="${title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      ? `<div class="s-img s-yt"><iframe id="s-yt" src="${esc(a.video_url)}${a.video_url.includes("?") ? "&" : "?"}rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
          ${caption(title, a.summary, a.image_credit)}`
       : a.video_url
       ? `<div class="s-img"><video id="s-video" src="${esc(a.video_url)}" ${a.image_url ? `poster="${esc(a.image_url)}"` : ""} playsinline muted preload="auto"></video></div>
@@ -457,7 +492,7 @@
          ${a.impact ? `<p class="tip">מה זה אומר עליך? ${esc(a.impact)}</p>` : ""}</div>`;
     setupVideo(a);
     setupCaption();
-    if (yt) setTimeout(() => { viewer.paused = true; }, 0); // סרטון מיוטיוב: לא עוברים הלאה לבד, והכפתורים נשארים גלויים
+    if (yt) setupYt(); // סרטון מיוטיוב: מתנגן לבד, הפס מתקדם לפי הסרטון, ובסופו עוברים לסטטוס הבא
 
     $("s-foot").innerHTML = `
       <button class="chev" id="chev" aria-label="עוד">${ICON_CHEV}</button>
@@ -567,6 +602,10 @@
   }
 
   $("v-x").onclick = closeViewer;
+  // כפתור עצירה / המשך (גם רווח במקלדת, או לחיצה ארוכה על המסך)
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#v-pause")) { e.stopPropagation(); setPaused(!viewer.paused); $("stage").classList.remove("paused"); }
+  }, true);
   $("arr-prev").onclick = () => show(viewer.idx - 1);
   $("arr-next").onclick = () => show(viewer.idx + 1);
 
