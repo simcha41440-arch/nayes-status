@@ -19,7 +19,8 @@ async function youtube(input) {
   const r = await fetch(`https://img.youtube.com/vi/${id}/hqdefault.jpg`);
   if (!r.ok) throw new Error("לא נמצאה תמונת תצוגה לסרטון");
   const stored = await checkAndStore({ buffer: Buffer.from(await r.arrayBuffer()), type: "image/jpeg" });
-  if (!stored.approved) throw new Error("תמונת הסרטון לא עברה בדיקה: " + stored.reason);
+  // בעל האתר ביקש: הסרטון עולה תמיד. אם תמונת התצוגה לא עברה בדיקה — בלי תמונת תצוגה
+  if (!stored.approved) { console.log("תמונת התצוגה לא עברה בדיקה, הסרטון עולה בלי תמונה: " + stored.reason); return { video_url: `https://www.youtube-nocookie.com/embed/${id}`, image_url: null }; }
   return { video_url: `https://www.youtube-nocookie.com/embed/${id}`, image_url: stored.url };
 }
 
