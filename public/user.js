@@ -91,7 +91,7 @@
     if (!badge || !get(USER_KEY)) return;
     try {
       const { unread, user } = await post("me");
-      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.textContent = unread > 9 ? "9+" : String(unread || 0);
       badge.hidden = !unread;
       if (user) saveUser(get(USER_KEY), user);
     } catch (e) {

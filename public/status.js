@@ -416,13 +416,18 @@
   const yt = { on: false, info: false, dur: 0, t: 0, fallback: 0 };
   function ytCmd(func, args = []) {
     const f = $("s-yt");
-    if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args, id: "s-yt", channel: "widget" }), "*");
   }
   function setupYt() {
     Object.assign(yt, { on: true, info: false, dur: 0, t: 0 });
     viewer.dur = 30000; // עד שהנגן מדווח על אורך הסרטון
     const f = $("s-yt");
-    if (f) f.addEventListener("load", () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "s-yt" }), "*"));
+    // מבקשים מהנגן לדווח על מצב וזמן (כמה פעמים, עד שהוא עונה)
+    const hello = () => { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "s-yt", channel: "widget" }), "*"); };
+    if (f) {
+      f.addEventListener("load", () => { hello(); ytCmd("playVideo"); });
+      let n = 0; const iv = setInterval(() => { if (!yt.on || yt.info || ++n > 20) return clearInterval(iv); hello(); }, 500);
+    }
   }
   window.addEventListener("message", (e) => {
     if (!yt.on || !/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin || "")) return;
