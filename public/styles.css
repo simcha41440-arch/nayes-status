@@ -536,3 +536,6 @@ body.has-viewer .fab-mini { display: none; }
 .live-note i { width: 8px; height: 8px; border-radius: 50%; background: #12a150; animation: blink 1.6s infinite; }
 .ar-auto { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .bell-badge[hidden] { display: none; }
+
+.quick button .emo { width: 44px; height: 44px; display: block; margin: 0 auto; pointer-events: none; }
+img.emo.fly { width: 48px; height: 48px; }

@@ -6,6 +6,9 @@
   // צבע רקע אחיד לכל ערוץ, כמו בסטטוס טקסט
   const COLORS = CHANNEL_COLORS;
   const QUICK = ["😍", "😂", "😮", "😢", "🙏", "👏", "🎉", "💯"];
+  // אימוג'י כתמונה אחידה (בסגנון אנדרואיד/וואטסאפ), כך שייראה אותו דבר בכל מכשיר
+  const EMOJI_IMG = { "❤️": "2764-fe0f", "😍": "1f60d", "😂": "1f602", "😮": "1f62e", "😢": "1f622", "🙏": "1f64f", "👏": "1f44f", "🎉": "1f389", "💯": "1f4af" };
+  const emo = (e, cls = "emo") => (EMOJI_IMG[e] ? `<img class="${cls}" src="/emoji/${EMOJI_IMG[e]}.png" alt="${e}" draggable="false">` : e);
   const HEART = "❤️";
 
   const ICON_BACK = `<svg viewBox="0 0 24 24"><path d="M4 11h12.2l-5.6-5.6L12 4l8 8-8 8-1.4-1.4 5.6-5.6H4z"/></svg>`;
@@ -509,7 +512,7 @@
 
     const paragraphs = String(a.body || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
     $("panel").innerHTML = `
-      <div class="quick">${QUICK.map((e) => `<button class="${myRx[a.slug] === e ? "mine" : ""}" data-e="${e}">${e}</button>`).join("")}</div>
+      <div class="quick">${QUICK.map((e) => `<button class="${myRx[a.slug] === e ? "mine" : ""}" data-e="${e}" aria-label="${e}">${emo(e)}</button>`).join("")}</div>
       ${paragraphs.length || a.source_name ? `<div class="details">
         ${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
         ${a.source_name ? `<div class="src">מקור: ${esc(a.source_name)}</div>` : ""}
@@ -559,7 +562,7 @@
   function flyer(emoji) {
     const f = document.createElement("span");
     f.className = "flyer";
-    f.textContent = emoji;
+    f.innerHTML = emo(emoji, "emo fly");
     $("stage").appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
