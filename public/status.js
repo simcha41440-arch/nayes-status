@@ -19,6 +19,15 @@
   let articles = [];
   let ads = [];
   let seen = new Set(load("nayes_seen", []));
+  // מבזק שפורסם לפני הכניסה הראשונה של הקורא נחשב כנקרא (לא מסומן כחדש)
+  const _has = seen.has.bind(seen);
+  seen.has = (key) => {
+    if (_has(key)) return true;
+    let since = 0;
+    try { since = Date.parse(localStorage.getItem("nayes_since") || "") || 0; } catch {}
+    const t = Date.parse(String(key).split("@")[1] || "");
+    return since > 0 && t > 0 && t <= since;
+  };
   // מבזק שעודכן (אירוע מתגלגל) נחשב חדש שוב, כי מפתח הצפייה כולל את זמן העדכון
   const sk = (a) => `${a.slug}@${a.published_at || ""}`;
   let myRx = load("nayes_rx", {});

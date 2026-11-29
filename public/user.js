@@ -20,7 +20,15 @@
     return data;
   }
 
+  // מי שנכנס בפעם הראשונה: רק מעכשיו יסומנו לו עדכונים כלא נקראו (מה שפורסם קודם נחשב כנקרא).
+  // מי שכבר השתמש באתר לפני כן (יש לו היסטוריית קריאה) לא מושפע.
+  function ensureSince() {
+    if (get("nayes_since")) return;
+    set("nayes_since", get("nayes_seen") ? "0" : new Date().toISOString());
+  }
+
   function saveUser(session, user) {
+    ensureSince();
     set(USER_KEY, session);
     set(INFO_KEY, JSON.stringify(user));
     // בעל האתר: אותו חיבור משמש גם ככניסה ללוח הבקרה (עם סיסמה)
@@ -154,6 +162,7 @@
       showWall(back && back.error);
     } else {
       hideWall();
+      ensureSince();
     }
     track();
     refreshBell();
