@@ -56,7 +56,10 @@ if (process.env.POST_UNPUBLISH) {
 const { POST_TITLE, POST_SUMMARY, POST_BODY, POST_CATEGORY, POST_SOURCE, POST_SLUG, POST_YOUTUBE, POST_CREDIT } = process.env;
 const media = POST_YOUTUBE ? await youtube(POST_YOUTUBE.trim()) : {};
 if (POST_YOUTUBE) media.image_credit = POST_CREDIT || "וידאו: יוטיוב";
-if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) Object.assign(media, await commons(process.env.POST_IMAGE));
+if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
+  // לא נמצאה תמונה מתאימה: המבזק עולה בלי תמונה ולא נעצר
+  try { Object.assign(media, await commons(process.env.POST_IMAGE)); } catch (e) { console.log("בלי תמונה:", e.message); }
+}
 if (!POST_TITLE || !POST_SUMMARY) throw new Error("חסרים כותרת או טקסט");
 let targetSlug = POST_SLUG;
 // "like:מילה" = המבזק האחרון שהכותרת שלו מכילה את המילה; מוקפץ מחדש למעלה
@@ -75,7 +78,7 @@ if (targetSlug) { // עדכון מבזק קיים
 }
 const slug = makeSlug();
 const { error } = await db().from("articles").insert({
-  slug, status: "published", published_at: new Date(Date.now() - 3 * 60000).toISOString(),
+  slug, status: "published", published_at: process.env.POST_AT || new Date(Date.now() - 3 * 60000).toISOString(),
   title: POST_TITLE.slice(0, 120), summary: POST_SUMMARY.slice(0, 600), body: POST_BODY || null,
   category: POST_CATEGORY || "general", source_name: POST_SOURCE || "מערכת נייעס סטטוס", score: 7, ...media,
 });
