@@ -172,7 +172,8 @@
   // ---------- ערוצים ----------
   function recentOnly(list) {
     const day = Date.now() - 24 * 3600 * 1000;
-    return list.filter((a) => Date.parse(a.published_at) > day);
+    // שירים חדשים (סרטונים) נשארים; כל השאר נעלמים אחרי 24 שעות, כמו בסטטוס
+    return list.filter((a) => a.category === "music" || Date.parse(a.published_at) > day);
   }
 
   function channels() {
@@ -629,10 +630,10 @@
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(ad.image_url || "");
     const poster = isVideo ? ad.image_url.replace(/\.(mp4|webm)(\?.*)?$/i, ".jpg") : "";
     const host = (() => { try { return new URL(ad.link).host.replace(/^www\./, ""); } catch { return ""; } })();
-    const cap = `<div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}${host ? `<span class="ad-link">${esc(host)} ↗</span>` : ""}</div>`;
+    const cap = `<div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}${host ? `<a class="ad-link" href="${esc(adHref(ad))}" target="_blank" rel="noopener sponsored">${esc(host)} ↗</a>` : ""}</div>`;
     viewer.curAd = ad;
     $("s-media").innerHTML = isAnim
-      ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div>
+      ? `<div class="s-img ad-pan"><img src="${esc(ad.image_url)}" alt=""></div>
          <audio id="ad-audio" src="${esc(audioUrl)}" loop preload="auto"></audio>
          <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
          <div class="ad-tap" id="ad-tap"></div>${cap}`
