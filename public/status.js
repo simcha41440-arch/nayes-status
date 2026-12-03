@@ -344,18 +344,20 @@
 
   function openChannel(chKey, slug) {
     const ch = channels().find((c) => c.key === chKey) || channels()[0];
-    // כמו בסטטוס: נפתחים על החדש ביותר, ומעבר קדימה = עדכונים ישנים יותר
-    const news = [...ch.items].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-    // המודעה החדשה ביותר ראשונה (כמו סטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
+    // בדיוק כמו בוואטסאפ: מהישן לחדש, והצפייה מתחילה בסטטוס הראשון שעוד לא נצפה
+    const news = [...ch.items].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at));
+    // המודעה החדשה ביותר אחרונה (כסטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
     const pool = ads.slice(1);
     const seq = [];
-    if (ads.length) seq.push({ type: "ad", ad: ads[0] });
     let k = 0;
     news.forEach((a, i) => {
       seq.push({ type: "news", a });
       if (pool.length && (i + 1) % 4 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
     });
-    const start = slug ? seq.findIndex((s) => s.a && s.a.slug === slug) : 0;
+    if (ads.length) seq.push({ type: "ad", ad: ads[0] });
+    let start = 0;
+    if (slug) start = seq.findIndex((x) => x.a && x.a.slug === slug);
+    else { const f = seq.findIndex((x) => x.a && !seen.has(sk(x.a))); start = f >= 0 ? f : 0; }
     openSeq(seq, Math.max(0, start));
   }
 
