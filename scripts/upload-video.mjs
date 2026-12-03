@@ -54,14 +54,29 @@ if (process.env.SKIP_CHECK !== "true") {
   console.log("✓ הסרטון עבר בדיקה");
 }
 
+// המרה לפורמט שמתנגן בכל דפדפן: H.264 + AAC, ‏yuv420p, ובלי תלות בסוף הקובץ (faststart)
+const conv = path.join(dir, "conv.mp4");
+let outFile = file;
+try {
+  await run(FFMPEG, ["-v", "error", "-y", "-i", file, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-profile:v", "main",
+    "-vf", "scale='min(854,iw)':-2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", conv], { maxBuffer: 1 << 26 });
+  outFile = conv;
+  console.log("הומר ל-H.264");
+} catch (e) { console.log("ההמרה נכשלה, מעלים כמו שהוא:", String(e.message).slice(0, 200)); }
 const id = `${Date.now().toString(36)}-${crypto.randomBytes(6).toString("hex")}`;
 const store = async (name, buf, type) => {
   const { error } = await db().storage.from("media").upload(name, buf, { contentType: type });
   if (error) throw error;
   return `/media/${name}`;
 };
-const video = await store(`${id}.mp4`, await readFile(file), "video/mp4");
+const video = await store(`${id}.mp4`, await readFile(outFile), "video/mp4");
 const poster = await store(`${id}p.jpg`, frames[Math.min(2, frames.length - 1)].buffer, "image/jpeg");
+if (process.env.POST_SLUG) {
+  const { error: ue } = await db().from("articles").update({ video_url: video, image_url: poster, video_sound: true }).eq("slug", process.env.POST_SLUG);
+  if (ue) throw ue;
+  console.log(`הסרטון הוחלף: /article/${process.env.POST_SLUG}`);
+  process.exit(0);
+}
 const slug = makeSlug();
 const { error } = await db().from("articles").insert({
   slug, status: "published", published_at: process.env.POST_AT || new Date(Date.now() - 3 * 60000).toISOString(), score: 7,
