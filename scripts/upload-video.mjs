@@ -70,6 +70,13 @@ const store = async (name, buf, type) => {
   return `/media/${name}`;
 };
 const video = await store(`${id}.mp4`, await readFile(outFile), "video/mp4");
+// גרסה בלי שמע (לסינון שלא מתיר סרטון עם שמע): אותו שם עם s לפני הסיומת
+try {
+  const sil = path.join(dir, "silent.mp4");
+  await run(FFMPEG, ["-v", "error", "-y", "-i", outFile, "-c:v", "copy", "-an", "-movflags", "+faststart", sil], { maxBuffer: 1 << 26 });
+  await store(`${id}s.mp4`, await readFile(sil), "video/mp4");
+  console.log("נוצרה גרסה בלי שמע");
+} catch (e) { console.log("גרסה בלי שמע נכשלה:", String(e.message).slice(0, 150)); }
 // תמונה נעה (WebP מונפש) כגיבוי: אם הסינון/הדפדפן חוסמים את הסרטון, התמונה עדיין זזה
 let poster = await store(`${id}p.jpg`, frames[Math.min(2, frames.length - 1)].buffer, "image/jpeg");
 try {

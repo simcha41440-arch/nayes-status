@@ -573,7 +573,17 @@
         play();
       } catch {}
     };
+    // לא נטען (למשל סינון שלא מתיר סרטון עם שמע): מנסים גרסה בלי שמע של אותו סרטון, שתתנגן בשקט
+    let silentTried = false;
+    const silentUrl = /^\/media\/[\w-]+\.mp4$/.test(a.video_url || "") ? a.video_url.replace(/\.mp4$/, "s.mp4") : "";
     v.onerror = () => {
+      if (silentUrl && !silentTried) {
+        silentTried = true; recovered = true;
+        v.muted = true; v.src = silentUrl; v.load();
+        v.addEventListener("loadeddata", () => { const sb = $("sound-btn"); if (sb) sb.remove(); }, { once: true });
+        v.play().catch(() => {});
+        return;
+      }
       viaBlob();
       if (++attempts > 25) return fallback();
       setTimeout(() => {
@@ -733,7 +743,7 @@
       <button class="chev" id="chev" aria-label="עוד">${ICON_CHEV}</button>
       <div class="reply-row">
         <button class="reply" id="reply"><span class="em">${icon("smile", 24, 1.6)}</span>השב</button>
-        <button class="heart" id="rpt" aria-label="דיווח" title="דיווח על העדכון" style="font-size:21px;line-height:1">🚩</button>
+        <button class="heart" id="rpt" aria-label="דיווח" title="דיווח על העדכון"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></button>
         <button class="heart" id="fwd" aria-label="שיתוף">${icon("share", 24, 1.8)}</button>
         <button class="heart ${myRx[a.slug] === HEART ? "on" : ""}" id="heart" aria-label="אהבתי">${ICON_HEART}</button>
       </div>`;
@@ -750,7 +760,7 @@
         <button id="wa">${icon("whatsapp", 20)}<span>וואטסאפ</span></button>
         <button id="send">${icon("share", 20)}<span>מייל ועוד</span></button>
         <button id="copy">${icon("link", 20)}<span>העתקת קישור</span></button>
-        <button id="report"><span style="font-size:20px;line-height:20px">🚩</span><span>דיווח</span></button>
+        <button id="report"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>דיווח</span></button>
         <button id="p-close">${icon("close", 20)}<span>סגירה</span></button>
       </div>`;
 
@@ -765,7 +775,7 @@
       e.stopPropagation();
       const REASONS = ["טעות בעובדות", "התמונה או הסרטון לא קשורים", "תוכן לא הולם", "כפילות", "אחר"];
       $("panel").innerHTML = `<div class="details" style="display:block">
-        <p style="font-weight:700;margin:0 0 8px">🚩 דיווח על העדכון</p>
+        <p style="font-weight:700;margin:0 0 8px">דיווח על העדכון</p>
         <div id="rp-reasons" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${REASONS.map((r, i) => `<button type="button" class="rp-r" data-r="${esc(r)}" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px;font-size:14px;cursor:pointer">${esc(r)}</button>`).join("")}</div>
         <textarea id="rp-text" maxlength="500" placeholder="פרטים (לא חובה)" style="width:100%;min-height:56px;border-radius:10px;border:0;padding:8px;font:inherit;box-sizing:border-box"></textarea>
         <div class="acts" style="margin-top:8px"><button id="rp-send">שליחה</button><button id="rp-cancel">ביטול</button></div>
