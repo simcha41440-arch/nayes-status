@@ -587,3 +587,19 @@ html.pre-login .login-wall { visibility: visible; }
 .rate-row { cursor: pointer; } .rate-row.sel { background: rgba(31,157,85,.10); }
 .rate-row .spark { width: 64px; height: 26px; flex: none; direction: ltr; }
 .rate-row .rv { min-width: 96px; }
+
+.seo-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; line-height: 1.55; }
+.seo-list li { padding: 5px 0; border-top: 1px solid var(--line, rgba(128,128,128,.18)); }
+.seo-list a { color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.seo-list span { color: var(--muted); }
+
+.fc-now { display: flex; align-items: center; gap: 16px; padding: 6px 2px 12px; }
+.fc-big { font-size: 56px; font-weight: 300; line-height: 1; }
+.fc-now small { display: block; color: var(--muted); margin-top: 4px; }
+.fc-hours { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.fc-h { flex: none; min-width: 58px; text-align: center; padding: 8px 6px; border-radius: 10px; background: rgba(128,128,128,.12); display: grid; gap: 3px; }
+.fc-h small { color: var(--muted); font-size: 11px; }
+.fc-days { display: grid; }
+.fc-day { display: grid; grid-template-columns: 78px 1fr 44px 64px; align-items: center; gap: 6px; padding: 10px 2px; border-top: 1px solid rgba(128,128,128,.18); font-size: 14px; }
+.fc-day .fc-p, .fc-day .fc-w { color: var(--muted); }
+.fc-day .fc-t { text-align: left; direction: ltr; }

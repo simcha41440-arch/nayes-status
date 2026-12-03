@@ -159,7 +159,8 @@
     const back = await handleReturn();
     setupBell();
 
-    if (!get(USER_KEY) && config.requireLogin) {
+    const isBot = /bot|crawl|spider|slurp|googlebot|bingbot|duckduck|yandex|baidu|facebookexternalhit|whatsapp|telegram|twitterbot|lighthouse|inspectiontool/i.test(navigator.userAgent || "");
+    if (!get(USER_KEY) && config.requireLogin && !isBot) {
       showWall(back && back.error);
     } else {
       hideWall();

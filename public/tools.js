@@ -75,7 +75,7 @@
       <b>${esc(name)}</b><small>${esc(sub)}</small>
       <button class="follow" data-tool="${key}">${esc(btn)}</button></div>`;
     const pinnedNow = getPrefs().pinned || [];
-    const toolCards = [["zmanim", "zmanim", "זמני היום", "לפי העיר שלך"], ["rates", "economy", "שער הדולר", "מטבעות וקריפטו"], ["oref", "oref", "פיקוד העורף", "הנחיות וחירום"]]
+    const toolCards = [["zmanim", "zmanim", "זמני היום", "לפי העיר שלך"], ["forecast", "weather", "תחזית", "מזג אוויר ל-7 ימים"], ["rates", "economy", "שער הדולר", "מטבעות וקריפטו"], ["oref", "oref", "פיקוד העורף", "הנחיות וחירום"]]
       .filter(([k]) => !pinnedNow.includes(k)).map(([k, ic, n, sub]) => card(k, ic, n, sub, "פתיחה"));
     box.innerHTML = [
       ...toolCards,
@@ -235,8 +235,37 @@
     }));
   }
 
+  // ---------- תחזית מזג אוויר ----------
+  const WX = (c) => c === 0 ? "בהיר" : c <= 2 ? "מעונן חלקית" : c === 3 ? "מעונן" : c <= 48 ? "ערפל" : c <= 57 ? "טפטוף" : c <= 67 ? "גשם" : c <= 77 ? "שלג" : c <= 82 ? "ממטרים" : c <= 86 ? "ברד" : "סופת רעמים";
+  const DAYN = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+  async function openForecast(cityArg) {
+    const city = cityArg || getPrefs().city || "ירושלים";
+    const s = sheet(`תחזית · ${city}`, `<div class="empty">טוען תחזית...</div>`);
+    const body = () => s.querySelector(".sheet-body");
+    try {
+      const r = await fetch(`/api/rates?forecast=${encodeURIComponent(city)}`);
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      const c = j.current, d = j.daily;
+      const now = Date.now();
+      const hrs = j.hourly.time.map((t, i) => ({ t: Date.parse(t + "+02:00"), i })).filter((x) => x.t >= now - 3600e3).slice(0, 24);
+      const days = d.time.map((t, i) => {
+        const dt = new Date(t + "T12:00:00");
+        return `<div class="fc-day"><b>${i === 0 ? "היום" : "יום " + DAYN[dt.getDay()]}</b><span class="fc-w">${WX(d.weather_code[i])}</span>
+          <span class="fc-p">${d.precipitation_probability_max[i] != null ? d.precipitation_probability_max[i] + "%" : ""}</span>
+          <span class="fc-t"><b>${Math.round(d.temperature_2m_max[i])}°</b> ${Math.round(d.temperature_2m_min[i])}°</span></div>`;
+      }).join("");
+      const hours = hrs.filter((_, k) => k % 3 === 0).map((x) => `<div class="fc-h"><small>${new Date(x.t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" })}</small><b>${Math.round(j.hourly.temperature_2m[x.i])}°</b><small>${j.hourly.precipitation_probability[x.i]}%</small></div>`).join("");
+      body().innerHTML = `<div class="fc-now"><div class="fc-big">${Math.round(c.temperature_2m)}°</div><div><b>${WX(c.weather_code)}</b><small>מורגש ${Math.round(c.apparent_temperature)}° · לחות ${c.relative_humidity_2m}% · רוח ${Math.round(c.wind_speed_10m)} קמ"ש</small></div></div>
+        <h3 class="sheet-h">בשעות הקרובות</h3><div class="fc-hours">${hours}</div>
+        <h3 class="sheet-h">7 ימים קדימה</h3><div class="fc-days">${days}</div>
+        <p class="zm-note">התחזית ממודל Open-Meteo ומתעדכנת כל כמה דקות. העיר נבחרת בהגדרות.</p>`;
+    } catch { body().innerHTML = `<div class="empty">לא הצלחנו לקבל תחזית כרגע. נסו שוב בעוד דקה.</div>`; }
+  }
+
   const TOOLS = {
     zmanim: openZmanim,
+    forecast: () => openForecast(),
     rates: openRates,
     oref: openOref,
     city: async () => {

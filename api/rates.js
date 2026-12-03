@@ -85,7 +85,33 @@ async function historyApi(req, res) {
   res.status(points.length ? 200 : 404).json({ code, currency: cur, range, points });
 }
 
+const GEO = {
+  "ירושלים": [31.7683, 35.2137], "בני ברק": [32.0809, 34.8338], "בית שמש": [31.7304, 34.9886], "מודיעין עילית": [31.9335, 35.0425],
+  "ביתר עילית": [31.6962, 35.1131], "אלעד": [32.0526, 34.9507], "אשדוד": [31.8044, 34.6553], "חריש": [32.4584, 35.0488],
+  "רכסים": [32.7457, 35.1021], "צפת": [32.9646, 35.4960], "טבריה": [32.7922, 35.5312], "נתיבות": [31.4200, 34.5880],
+  "ערד": [31.2589, 35.2128], "פתח תקווה": [32.0841, 34.8878], "חיפה": [32.7940, 34.9896],
+};
+async function forecastApi(req, res) {
+  const city = GEO[req.query.forecast] ? req.query.forecast : "ירושלים";
+  const [lat, lon] = GEO[city];
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FJerusalem&forecast_days=7`
+      + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code"
+      + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
+      + "&hourly=temperature_2m,precipitation_probability,weather_code";
+    const r = await fetch(u, { headers: UA });
+    if (!r.ok) throw new Error("upstream " + r.status);
+    const j = await r.json();
+    res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=1200");
+    return res.status(200).json({ city, current: j.current, daily: j.daily, hourly: j.hourly });
+  } catch {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(502).json({ error: "unavailable" });
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.query && req.query.forecast) return forecastApi(req, res);
   if (req.query && (req.query.hist || req.query.spark)) return historyApi(req, res);
   const [live, comm, boi, cg] = await Promise.all([
     Promise.all(FIAT.map((f) => yahoo(f[3]).catch(() => null))),

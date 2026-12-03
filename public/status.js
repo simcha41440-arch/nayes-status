@@ -59,6 +59,7 @@
     recentOnly(articles).forEach((a) => seen.add(sk(a)));
     save("nayes_seen", [...seen].slice(-400));
     renderHome();
+    seoList();
   };
 
   const SPEED = { slow: 1.5, normal: 1, fast: 0.65 };
@@ -71,6 +72,16 @@
   $("year").textContent = new Date().getFullYear();
 
   init();
+
+  // רשימת מבזקים עם קישורים אמיתיים (לגוגל ולקוראי מסך): כותרת וסיכום לכל מבזק, ונראית מתחת לדף
+  function seoList() {
+    const host = document.querySelector(".seo-intro");
+    if (!host) return;
+    let ul = document.getElementById("seo-list");
+    if (!ul) { ul = document.createElement("ul"); ul.id = "seo-list"; ul.className = "seo-list"; host.appendChild(ul); }
+    ul.innerHTML = articles.filter((a) => a.slug && !/^summary-/.test(a.slug)).slice(0, 30)
+      .map((a) => `<li><a href="/article/${encodeURIComponent(a.slug)}">${esc(a.title)}</a>${a.summary ? ` <span>${esc(a.summary)}</span>` : ""}</li>`).join("");
+  }
 
   async function init() {
     const [res, adList] = await Promise.all([api({ limit: 40 }), loadAds()]);
