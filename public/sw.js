@@ -1,14 +1,14 @@
 // Service worker: שומר את קבצי האתר במטמון כדי שייפתח מהר, גם כשהחיבור חלש.
 // מבזקים ומודעות תמיד נטענים מהרשת (ורק אם אין רשת, מהעותק האחרון).
 
-const VERSION = "nayes-v63";
+const VERSION = "nayes-v64";
 const SHELL = [
   "/", "/index.html", "/styles.css", "/common.js", "/prefs.js", "/status.js", "/pwa.js",
   "/fonts/fonts.css", "/favicon.svg", "/manifest.webmanifest", "/user.js", "/zmanim.js", "/tools.js",
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => r.ok && c.put(u, r)).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -47,7 +47,17 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // קבצים קבועים (עיצוב, גופנים, תמונות): קודם מהמטמון
+  // קוד ועיצוב (js/css): קודם רשת, כדי שתיקונים יגיעו מיד ולא יישאר קוד ישן
+  if (/\.(js|css)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: "no-cache" })
+        .then((res) => { const copy = res.clone(); if (res.ok) caches.open(VERSION).then((c) => c.put(req, copy)); return res; })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
+
+  // קבצים קבועים (גופנים, תמונות): קודם מהמטמון
   e.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       const copy = res.clone();
