@@ -1,0 +1,25 @@
+name: סיכום כל שלוש שעות
+on:
+  schedule:
+    - cron: "5 4,7,10,13,16,19 * * *"   # 06:05, 09:05, 12:05, 15:05, 18:05, 21:05 שעון ישראל (חורף)
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev
+      - name: סיכום של 3 השעות האחרונות
+        run: |
+          export SUMMARY_SLUG_SUFFIX="-h$(TZ=Asia/Jerusalem date +%H)"
+          node scripts/summary-run.mjs
+        env:
+          FORCE_SUMMARY: "true"
+          SUMMARY_HOURS: "3.2"
+          SUMMARY_MIN: "3"
+          SUMMARY_DRY: "false"
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

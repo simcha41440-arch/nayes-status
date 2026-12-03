@@ -33,7 +33,7 @@ export async function dailySummary({ hm, dry = false, insert }) {
   }));
   if (process.env.SUMMARY_VERBOSE === "true") for (const a of items) console.log(`  ${a.time} [${a.category}] ${a.media ? "🖼 " : ""}${a.title}`);
   console.log(`${items.length} מבזקים בחלון הזמן.`);
-  if (items.length < 5) { console.log("אין מספיק מבזקים לסיכום."); return; }
+  if (items.length < Number(process.env.SUMMARY_MIN || 5)) { console.log("אין מספיק מבזקים לסיכום."); return; }
   if (!items.some((a) => a.media)) { console.log("אין תמונה או סרטון אמיתיים להיום: אין סיכום (הוא תמיד עם מדיה)."); return; }
 
   const r = await summarizeDay(items.map(({ i, category, title, summary, media, time }) => ({ i, category, title, summary, media, time })));
