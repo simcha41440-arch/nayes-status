@@ -587,10 +587,16 @@
       "ממומן",
       "spon-tag",
     );
-    $("s-media").innerHTML = ad.image_url
+    const isVideo = /\.(mp4|webm)(\?|$)/i.test(ad.image_url || "");
+    $("s-media").innerHTML = isVideo
+      ? `<div class="s-img"><video id="s-video" src="${esc(ad.image_url)}" playsinline muted preload="auto"></video></div>
+         <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
+         <div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</div>`
+      : ad.image_url
       ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div>
          <div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</div>`
       : `<div class="s-text fade"><h2>${esc(ad.title)}</h2>${ad.text ? `<p>${esc(ad.text)}</p>` : ""}</div>`;
+    if (isVideo) setupVideo({ video_sound: true }); // מודעת וידאו: מתנגנת עם הקול שלה (נפתחת בלחיצה של הקורא)
     $("s-foot").innerHTML = `<a class="cta" id="cta" href="${adHref(ad)}" ${DEMO_MODE ? "" : 'target="_blank" rel="noopener sponsored"'}>${esc(ad.cta || "למידע נוסף")}</a>`;
     $("panel").innerHTML = "";
     $("cta").addEventListener("click", (e) => { e.stopPropagation(); if (DEMO_MODE) closeViewer(); });

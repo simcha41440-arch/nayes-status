@@ -1,0 +1,30 @@
+name: העלאת פרסומת וידאו
+on:
+  workflow_dispatch:
+    inputs:
+      advertiser: { required: true }
+      title: { required: true }
+      text: { required: false, default: "" }
+      cta: { required: false, default: "למידע נוסף" }
+      link: { required: false, default: "" }
+      color: { required: false, default: "" }
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: ad-video, path: incoming }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev
+      - run: node scripts/post-ad.mjs incoming/negina-ad.mp4
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AD_ADVERTISER: ${{ inputs.advertiser }}
+          AD_TITLE: ${{ inputs.title }}
+          AD_TEXT: ${{ inputs.text }}
+          AD_CTA: ${{ inputs.cta }}
+          AD_LINK: ${{ inputs.link }}
+          AD_COLOR: ${{ inputs.color }}
