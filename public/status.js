@@ -16,6 +16,15 @@
   const ICON_HEART = `<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
   const ICON_CHEV = `<svg viewBox="0 0 26 16"><path d="M3 13l10-9 10 9"/></svg>`;
 
+  // "חדש" = מה שעלה מאז הביקור הקודם. מה שהיה כבר בביקור הקודם לא מסומן כלא נקרא שוב.
+  try {
+    const last = localStorage.getItem("nayes_last");
+    if (last && Date.parse(last) > (Date.parse(localStorage.getItem("nayes_since") || "") || 0)) localStorage.setItem("nayes_since", last);
+    const stamp = () => { try { localStorage.setItem("nayes_last", new Date().toISOString()); } catch {} };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stamp(); });
+    addEventListener("pagehide", stamp);
+  } catch {}
+
   let articles = [];
   let ads = [];
   let seen = new Set(load("nayes_seen", []));
