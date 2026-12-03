@@ -383,6 +383,36 @@
     show(start);
   }
 
+  // מצב בדיקה: כתובת עם ?debug=1 (נשמר במכשיר) מציג מעל הסטטוס מה קורה עם הסרטון והתמונה
+  if (/[?&]debug=1/.test(location.search)) { try { localStorage.setItem("nayes_debug", "1"); } catch {} }
+  if (/[?&]debug=0/.test(location.search)) { try { localStorage.removeItem("nayes_debug"); } catch {} }
+  let dbgOn = false; try { dbgOn = localStorage.getItem("nayes_debug") === "1"; } catch {}
+  if (dbgOn) {
+    const probe = {};
+    const test = (u) => {
+      if (!u || probe[u]) return;
+      probe[u] = "בודק...";
+      fetch(u, { headers: { Range: "bytes=0-1023" }, cache: "no-store" })
+        .then(async (r) => { const b = await r.arrayBuffer(); probe[u] = `${r.status} ${r.headers.get("content-type")} ${b.byteLength}B`; })
+        .catch((e) => { probe[u] = "שגיאה: " + e.message; });
+    };
+    setInterval(() => {
+      const st = $("stage"); if (!st || !viewer.open) return;
+      let pre = $("dbg"); if (!pre) { pre = document.createElement("pre"); pre.id = "dbg"; pre.style.cssText = "position:absolute;left:0;right:0;top:96px;z-index:50;margin:0;padding:6px;background:rgba(0,0,0,.85);color:#7CFC7C;font:11px/1.35 monospace;white-space:pre-wrap;direction:ltr;text-align:left;max-height:45%;overflow:auto;pointer-events:none"; st.appendChild(pre); }
+      const v = $("s-video"), it = viewer.seq[viewer.idx], a2 = it && it.a;
+      if (a2) { test(a2.video_url); test(a2.image_url); }
+      const fr = [...st.querySelectorAll("iframe,embed,object")].map((x) => x.tagName + " " + (x.getAttribute("src") || x.getAttribute("data") || "").slice(0, 90));
+      pre.textContent = [
+        "video el: " + (v ? `src=${(v.currentSrc || v.src || "").slice(0, 50)} rs=${v.readyState} ns=${v.networkState} err=${v.error ? v.error.code + " " + (v.error.message || "") : "-"} muted=${v.muted} t=${v.currentTime.toFixed(1)}` : "none"),
+        a2 && a2.video_url ? "mp4 fetch: " + probe[a2.video_url] : "",
+        a2 && a2.image_url ? "poster fetch: " + probe[a2.image_url] : "",
+        "frames: " + (fr.length ? fr.join(" | ") : "none"),
+        "media children: " + [...st.querySelectorAll("#s-media *")].slice(0, 8).map((x) => x.tagName.toLowerCase()).join(","),
+        "ua: " + navigator.userAgent.slice(0, 90),
+      ].filter(Boolean).join("\n");
+    }, 1000);
+  }
+
   // כשהחלק העליון של התמונה בהיר: הכיתוב והאייקונים למעלה הופכים לשחורים, כדי שתמיד יראו אותם
   function adaptHead() {
     const stage = $("stage");
