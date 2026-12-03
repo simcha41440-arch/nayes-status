@@ -733,6 +733,7 @@
       <button class="chev" id="chev" aria-label="עוד">${ICON_CHEV}</button>
       <div class="reply-row">
         <button class="reply" id="reply"><span class="em">${icon("smile", 24, 1.6)}</span>השב</button>
+        <button class="heart" id="rpt" aria-label="דיווח" title="דיווח על העדכון" style="font-size:21px;line-height:1">🚩</button>
         <button class="heart" id="fwd" aria-label="שיתוף">${icon("share", 24, 1.8)}</button>
         <button class="heart ${myRx[a.slug] === HEART ? "on" : ""}" id="heart" aria-label="אהבתי">${ICON_HEART}</button>
       </div>`;
@@ -759,6 +760,7 @@
     $("v-menu").onclick = openPanel;
     $("heart").onclick = (e) => { e.stopPropagation(); reactWith(a, HEART); };
     $("panel").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => reactWith(a, b.dataset.e)));
+    $("rpt").onclick = (e) => { e.stopPropagation(); openPanel(); $("report").click(); };
     $("report").onclick = (e) => {
       e.stopPropagation();
       const REASONS = ["טעות בעובדות", "התמונה או הסרטון לא קשורים", "תוכן לא הולם", "כפילות", "אחר"];
