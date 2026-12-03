@@ -61,6 +61,8 @@ if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
   try { Object.assign(media, await commons(process.env.POST_IMAGE)); } catch (e) { console.log("בלי תמונה:", e.message); }
 }
 if (!POST_TITLE || !POST_SUMMARY) throw new Error("חסרים כותרת או טקסט");
+// כלל: כל מבזק עולה עם תמונה או סרטון. בלי מדיה — לא מפרסמים (אפשר לעקוף עם ALLOW_TEXT=1)
+if (!media.image_url && !media.video_url && process.env.ALLOW_TEXT !== "1" && !process.env.POST_SLUG) throw new Error("אין תמונה או סרטון: לא מפרסמים");
 let targetSlug = POST_SLUG;
 // "like:מילה" = המבזק האחרון שהכותרת שלו מכילה את המילה; מוקפץ מחדש למעלה
 const bump = Boolean(targetSlug && targetSlug.startsWith("like:"));
