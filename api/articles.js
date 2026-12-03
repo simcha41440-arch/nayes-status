@@ -1,5 +1,7 @@
 import { db, PUBLIC_FIELDS, PUBLIC_FIELDS_BASIC, isMissingColumn } from "./_lib/db.js";
 import { CATEGORIES, REACTIONS } from "./_lib/config.js";
+import { checkUserSession } from "./_lib/auth.js";
+import { addReactionLog } from "./_lib/state.js";
 
 // API ציבורי לקריאת ידיעות שפורסמו.
 // GET /api/articles                    → הידיעות האחרונות
@@ -22,6 +24,21 @@ export default async function handler(req, res) {
         article_slug: String(body.slug), emoji: body.emoji,
       });
       if (error) throw error;
+      // רישום מי הגיב (לעמוד הניהול). נכשל בשקט — לא פוגע בתגובה עצמה.
+      try {
+        const slug = String(body.slug);
+        const uid = checkUserSession(req.headers["x-user"]);
+        const [{ data: u }, { data: art }] = await Promise.all([
+          uid ? db().from("users").select("name,email").eq("id", uid).maybeSingle() : Promise.resolve({ data: null }),
+          db().from("articles").select("title").eq("slug", slug).maybeSingle(),
+        ]);
+        const ua = String(req.headers["user-agent"] || "");
+        const device = /iphone|ipad/i.test(ua) ? "אייפון" : /android/i.test(ua) ? "אנדרואיד" : /windows/i.test(ua) ? "מחשב Windows" : /mac/i.test(ua) ? "מחשב Mac" : "אחר";
+        await addReactionLog({
+          at: new Date().toISOString(), slug, title: art?.title || "", emoji: body.emoji,
+          uid: uid || null, who: u ? u.name || u.email : null, email: u?.email || null, device,
+        });
+      } catch (e) { console.error("reaction log", e); }
       res.status(200).json({ reactions: data });
     } catch (err) {
       console.error(err);

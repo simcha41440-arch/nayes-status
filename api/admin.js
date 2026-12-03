@@ -6,7 +6,7 @@ import {
 import { writeArticle } from "./_lib/ai.js";
 import { fetchImage, decodeDataUrl, checkAndStore, checkVideoFrames, createVideoUpload, isStoredName } from "./_lib/media.js";
 import { CATEGORIES } from "./_lib/config.js";
-import { getState, setState } from "./_lib/state.js";
+import { getState, setState, getReactionLog } from "./_lib/state.js";
 
 // API של לוח הבקרה. כל הבקשות: POST עם { action, ... }.
 //
@@ -15,6 +15,7 @@ import { getState, setState } from "./_lib/state.js";
 // login     { password, profile }            → { token } רק מהפרופיל של בעל האתר:
 //            אסימון מקישור המייל, או התחברות עם Google למייל של בעל האתר
 // usersList {}                               → משתמשים, מי מחובר עכשיו, סטטיסטיקות, כניסות אחרונות
+// reactionsList {}                          → יומן תגובות: מי הגיב, באיזה אימוג'י, על איזו ידיעה
 // notify    { userId?, title, body }         → הודעה לפעמון (לכולם או למשתמש אחד)
 // notificationsList {} / notificationDelete { id }
 // userBlock { id, blocked }
@@ -328,6 +329,24 @@ export default async function handler(req, res) {
             visitsToday: visitsToday || 0,
             anonToday: anonToday || 0,
           },
+        });
+      }
+
+      case "reactionsList": {
+        const log = (await getReactionLog()).slice().reverse();
+        const byEmoji = {}, byUser = {};
+        for (const r of log) {
+          byEmoji[r.emoji] = (byEmoji[r.emoji] || 0) + 1;
+          const k = r.who || "אורח";
+          byUser[k] = byUser[k] || { who: k, total: 0, emojis: {} };
+          byUser[k].total++;
+          byUser[k].emojis[r.emoji] = (byUser[k].emojis[r.emoji] || 0) + 1;
+        }
+        return res.status(200).json({
+          log: log.slice(0, 500),
+          total: log.length,
+          byEmoji,
+          byUser: Object.values(byUser).sort((a, b) => b.total - a.total).slice(0, 50),
         });
       }
 

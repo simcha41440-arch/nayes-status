@@ -134,6 +134,7 @@
     if (tab === "ads") return renderAds(panel);
     if (tab === "messages") return renderMessages(panel);
     if (tab === "users") return renderUsers(panel);
+    if (tab === "reactions") return renderReactions(panel);
     if (tab === "emergency") return renderEmergency(panel);
     panel.innerHTML = `<div class="skeleton" style="height:200px"></div>`;
     try {
@@ -352,6 +353,28 @@
       await call("userBlock", { id: b.dataset.block, blocked: blocking });
       renderUsers(panel);
     }));
+  }
+
+  async function renderReactions(panel) {
+    panel.innerHTML = `<div class="skeleton" style="height:200px"></div>`;
+    let r;
+    try { r = await call("reactionsList"); } catch (err) { panel.innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    const emo = Object.entries(r.byEmoji).sort((a, b) => b[1] - a[1]).map(([e, n]) => `${e} ${n}`).join("  ");
+    panel.innerHTML = `
+      <div class="item"><h3 style="margin:0 0 6px">סיכום (${r.total} תגובות ביומן)</h3>
+        <div class="src" style="font-size:18px">${emo || "אין תגובות ביומן עדיין"}</div>
+        <p class="src">היומן מתחיל מרגע העדכון; מי שלא מחובר מופיע כ"אורח".</p></div>
+      <h3 style="margin:18px 4px 8px">לפי משתמש</h3>
+      <div class="item" style="padding:6px 16px">${r.byUser.map((u) => `
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px">
+          <span>${u.who === "אורח" ? `<span style="color:var(--muted)">אורח</span>` : esc(u.who)}</span>
+          <span>${Object.entries(u.emojis).map(([e, n]) => `${e}×${n}`).join(" ")} · ${u.total}</span></div>`).join("") || `<div class="empty">אין נתונים</div>`}</div>
+      <h3 style="margin:18px 4px 8px">תגובות אחרונות</h3>
+      <div class="item" style="padding:6px 16px">${r.log.map((x) => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px">
+          <span style="font-size:20px">${esc(x.emoji)}</span> ${x.who ? `<b>${esc(x.who)}</b>` : `<span style="color:var(--muted)">אורח</span>`}
+          · ${esc(x.device || "")} · ${esc(timeAgo(x.at))}
+          <div class="src">${esc(x.title || x.slug)}${x.email ? ` · <span dir="ltr">${esc(x.email)}</span>` : ""}</div></div>`).join("") || `<div class="empty">עדיין אין תגובות ביומן.</div>`}</div>`;
   }
 
   async function sendNotice(userId, title, body, msgEl, done) {

@@ -141,7 +141,7 @@ async function react(slug, emoji) {
   if (DEMO_MODE) return null;
   const r = await fetch("/api/articles", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-User": (() => { try { return localStorage.getItem("nayes_user") || ""; } catch { return ""; } })() },
     body: JSON.stringify({ slug, emoji }),
   });
   return r.ok ? (await r.json()).reactions : null;
