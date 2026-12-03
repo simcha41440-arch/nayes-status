@@ -762,21 +762,35 @@
     lb.wasPaused = viewer.paused; setPaused(true);
     let el = $("lb");
     if (!el) { el = document.createElement("div"); el.id = "lb"; el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "תצוגה מוגדלת"); document.body.appendChild(el); }
-    el.innerHTML = `<div class="lb-stage" id="lb-stage">${media}</div>
-      <div class="lb-bar" role="toolbar" aria-label="כלי תצוגה">
-        <button id="lb-out" aria-label="הקטנה">${icon("minus", 26, 2.2)}</button>
-        <button id="lb-reset" aria-label="גודל מקורי" class="lb-pct">100%</button>
-        <button id="lb-in" aria-label="הגדלה">${icon("plus", 26, 2.2)}</button>
-      </div>
-      <button class="lb-x" id="lb-x" aria-label="סגירה">${icon("close", 30, 2.2)}</button>`;
+    el.innerHTML = `<div class="lb-card" id="lb-card">
+        <div class="lb-title" id="lb-title" title="גררו להזזת החלון"><span>${esc(a.title)}</span>
+          <button class="lb-x" id="lb-x" aria-label="סגירה">${icon("close", 22, 2.2)}</button></div>
+        <div class="lb-stage" id="lb-stage">${media}</div>
+        <div class="lb-bar" role="toolbar" aria-label="כלי תצוגה">
+          <button id="lb-out" aria-label="הקטנה">${icon("minus", 24, 2.2)}</button>
+          <button id="lb-reset" aria-label="גודל מקורי" class="lb-pct">100%</button>
+          <button id="lb-in" aria-label="הגדלה">${icon("plus", 24, 2.2)}</button>
+          <button id="lb-full" aria-label="מסך מלא">${icon("expand", 22, 2)}</button>
+        </div></div>`;
     el.classList.add("open"); lb.el = el; lb.scale = 1; lb.x = 0; lb.y = 0; lbApply();
     $("lb-x").focus();
     $("lb-x").onclick = closeLightbox;
+    el.onclick = (e) => { if (e.target === el) closeLightbox(); };
+    $("lb-full").onclick = () => { const c = $("lb-card"); c.classList.toggle("full"); c.style.transform = ""; lb.cx = lb.cy = 0; };
+    lb.cx = lb.cy = 0;
+    $("lb-title").addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") || $("lb-card").classList.contains("full")) return;
+      const sx = e.clientX - lb.cx, sy = e.clientY - lb.cy, t = $("lb-title");
+      t.setPointerCapture(e.pointerId); t.classList.add("grab");
+      const mv = (ev) => { lb.cx = ev.clientX - sx; lb.cy = ev.clientY - sy; $("lb-card").style.transform = `translate(${lb.cx}px, ${lb.cy}px)`; };
+      const end = () => { t.classList.remove("grab"); t.removeEventListener("pointermove", mv); t.removeEventListener("pointerup", end); t.removeEventListener("pointercancel", end); };
+      t.addEventListener("pointermove", mv); t.addEventListener("pointerup", end); t.addEventListener("pointercancel", end);
+    });
     $("lb-in").onclick = () => lbZoom(1.4);
     $("lb-out").onclick = () => lbZoom(1 / 1.4);
     $("lb-reset").onclick = () => { lb.scale = 1; lb.x = 0; lb.y = 0; lbApply(); };
     const st = $("lb-stage");
-    st.onclick = (e) => { if (e.target === st && lb.scale === 1) closeLightbox(); };
+    
     st.ondblclick = (e) => { if (e.target.tagName === "VIDEO") return; if (lb.scale > 1) { lb.scale = 1; lb.x = lb.y = 0; } else lb.scale = 2.5; lbApply(); };
     st.addEventListener("wheel", (e) => { e.preventDefault(); lbZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
     st.addEventListener("pointerdown", (e) => {
