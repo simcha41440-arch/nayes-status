@@ -22,7 +22,7 @@ if (useAnim) {
   const { error: ea } = await db().storage.from("media").upload(name, await readFile(animFile), { contentType: "image/webp" });
   if (ea) throw ea;
   if (existsSync(audioFile)) {
-    const { error: eb } = await db().storage.from("media").upload(`${base}-anim.m4a`, await readFile(audioFile), { contentType: "audio/mp4" });
+    const { error: eb } = await db().storage.from("media").upload(`${base}-anim.mp4`, await readFile(audioFile), { contentType: "video/mp4" }) /* האחסון מקבל רק וידאו/תמונה: השמע נשמר כ-mp4 בלי תמונה */;
     if (eb) throw eb;
   }
 } else {

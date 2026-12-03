@@ -614,7 +614,7 @@
       "spon-tag",
     );
     const isAnim = /-anim\.webp(\?|$)/i.test(ad.image_url || "");
-    const audioUrl = isAnim ? ad.image_url.replace(/\.webp(\?.*)?$/i, ".m4a") : "";
+    const audioUrl = isAnim ? ad.image_url.replace(/\.webp(\?.*)?$/i, ".mp4") : "";
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(ad.image_url || "");
     const poster = isVideo ? ad.image_url.replace(/\.(mp4|webm)(\?.*)?$/i, ".jpg") : "";
     const host = (() => { try { return new URL(ad.link).host.replace(/^www\./, ""); } catch { return ""; } })();
