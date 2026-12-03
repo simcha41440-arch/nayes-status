@@ -575,7 +575,8 @@
       } catch {}
     };
     // לא נטען (למשל סינון שלא מתיר סרטון עם שמע): מנסים גרסה בלי שמע של אותו סרטון, שתתנגן בשקט
-    let silentTried = false;
+    let silentTried = false, loadedOk = false;
+    v.addEventListener("loadeddata", () => { loadedOk = true; });
     const silentUrl = /^\/media\/[\w-]+\.mp4$/.test(a.video_url || "") ? a.video_url.replace(/\.mp4$/, "s.mp4") : "";
     v.onerror = () => {
       if (silentUrl && !silentTried) {
@@ -583,6 +584,12 @@
         v.muted = true; v.src = silentUrl; v.load();
         v.addEventListener("loadeddata", () => { const sb = $("sound-btn"); if (sb) sb.remove(); }, { once: true });
         v.play().catch(() => {});
+        return;
+      }
+      if (silentTried) {
+        // גם הגרסה בלי שמע לא נטענה: ניסיון אחרון (הורדה שלמה), ואם לא — מציגים מיד את התמונה הנעה של הסרטון במקום תיבה אפורה
+        viaBlob();
+        setTimeout(() => { if (!loadedOk && v.isConnected && $("s-video") === v) fallback(); }, 3000);
         return;
       }
       viaBlob();
