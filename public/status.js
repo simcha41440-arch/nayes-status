@@ -93,7 +93,10 @@
         const r = await api({ slug });
         if (r.article) articles.push(r.article);
       }
-      if (articles.find((x) => x.slug === slug)) openChannel("all", slug);
+      // רענון בתוך הצופה לא מחזיר לאמצע: תמיד מתחילים מהחדש. קישור שמישהו שלח פותח את הידיעה עצמה.
+      let reload = false;
+      try { reload = performance.getEntriesByType("navigation")[0]?.type === "reload"; } catch {}
+      if (articles.find((x) => x.slug === slug)) openChannel("all", reload ? undefined : slug);
     }
     if (new URLSearchParams(location.search).get("search")) openSearch();
     setInterval(refresh, 60000);
@@ -430,6 +433,13 @@
     const v = $("s-video");
     if (!v) return;
     viewer.dur = 15000;
+    // הסרטון לא נטען (חסימת סינון/רשת): מציגים את תמונת הסרטון במקומו, במקום תיבה שבורה
+    v.onerror = () => {
+      const box = v.parentElement;
+      if (box && a.image_url) { box.innerHTML = `<img src="${esc(a.image_url)}" alt="">`; const sb = $("sound-btn"); if (sb) sb.remove(); }
+    };
+    v.addEventListener("error", v.onerror, { once: true });
+    const srcEl = v;
     v.onloadedmetadata = () => {
       if (isFinite(v.duration) && v.duration > 0) viewer.dur = Math.min(v.duration, 60) * 1000;
     };
