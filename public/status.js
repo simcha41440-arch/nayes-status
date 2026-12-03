@@ -404,9 +404,23 @@
     [...$("bars").children].forEach((bar, j) => (bar.firstChild.style.width = j < i ? "100%" : "0"));
     const item = viewer.seq[i];
     item.type === "news" ? renderNews(item.a) : renderAd(item.ad);
+    preloadAhead(i);
     viewer.start = performance.now();
     cancelAnimationFrame(viewer.raf);
     viewer.raf = requestAnimationFrame(tick);
+  }
+
+  // טוענים מראש את הסרטונים הבאים בשקט, כדי שבדיקת הסינון והטעינה יסתיימו עוד לפני שמגיעים אליהם
+  const pre = new Map();
+  function preloadAhead(i) {
+    for (const x of viewer.seq.slice(i + 1, i + 4)) {
+      const u = x.type === "news" && x.a.video_url && !/youtube/.test(x.a.video_url) ? x.a.video_url : "";
+      if (!u || pre.has(u)) continue;
+      const el = document.createElement("video");
+      el.preload = "auto"; el.muted = true; el.src = u; el.style.display = "none";
+      document.body.appendChild(el); pre.set(u, el);
+      if (pre.size > 8) { const [k, old] = pre.entries().next().value; old.remove(); pre.delete(k); }
+    }
   }
 
   function tick(now) {
@@ -453,7 +467,26 @@
     };
     v.addEventListener("error", v.onerror, { once: true });
     // הסרטון נחסם בשקט (סינון) ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה במקומו
-    setTimeout(() => { const cur = $("s-video"); if (cur === v && v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended) v.onerror(); }, 4000);
+    // הסרטון מתעכב (למשל בדיקת סינון שאורכת עד דקה): מציגים תמונה נעה עם הודעה, ומנסים שוב עד שייפתח
+    const waitBox = v.parentElement;
+    const stalled = () => v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended;
+    let tries = 0;
+    const overlay = () => {
+      if (!waitBox || waitBox.querySelector(".vwait")) return;
+      waitBox.insertAdjacentHTML("beforeend", `${a.image_url ? `<img class="vwait-img" src="${esc(a.image_url)}" alt="">` : ""}<div class="vwait" role="status">הסרטון בבדיקה או בטעינה, ייפתח בעוד רגע…</div>`);
+    };
+    const clearWait = () => waitBox && waitBox.querySelectorAll(".vwait, .vwait-img").forEach((x) => x.remove());
+    v.addEventListener("canplay", clearWait);
+    v.addEventListener("playing", clearWait);
+    const watch = () => {
+      if ($("s-video") !== v || !v.isConnected) return;
+      if (!stalled()) return;
+      overlay();
+      if (++tries > 12) return v.onerror();
+      v.load(); v.play().catch(() => {});
+      setTimeout(watch, 6000);
+    };
+    setTimeout(watch, 3500);
     const srcEl = v;
     v.onloadedmetadata = () => {
       if (isFinite(v.duration) && v.duration > 0) viewer.dur = Math.min(v.duration, 60) * 1000;
@@ -524,6 +557,8 @@
   function head(face, name, sub, extraClass = "") {
     return `<button class="ico" id="v-back" aria-label="חזרה">${ICON_BACK}</button>
       ${face}<div class="who"><b>${name}</b><small class="${extraClass}">${sub}</small></div>
+      <button class="ico" id="v-zoom" aria-label="הגדלה למסך מלא" title="הגדלה למסך מלא">${icon("expand", 22, 2)}</button>
+      <button class="ico" id="v-list" aria-label="כל העדכונים" title="כל העדכונים">${icon("list", 22, 2)}</button>
       <button class="ico" id="v-pause" aria-label="עצירה">${ICON_PAUSE}</button>
       <button class="ico" id="v-menu" aria-label="אפשרויות">${ICON_DOTS}</button>`;
   }
@@ -564,6 +599,7 @@
          ${a.impact ? `<p class="tip">מה זה אומר עליך? ${esc(a.impact)}</p>` : ""}</div>`;
     setupVideo(a);
     setupCaption();
+    { const z = $("v-zoom"); if (z) z.hidden = !($("s-media").querySelector("img, video")); }
     if (yt) setupYt(); // סרטון מיוטיוב: מתנגן לבד, הפס מתקדם לפי הסרטון, ובסופו עוברים לסטטוס הבא
 
     $("s-foot").innerHTML = `
@@ -633,6 +669,7 @@
 
   // ---------- סטטוס ממומן ----------
   function renderAd(ad) {
+    setTimeout(() => { const z = $("v-zoom"); if (z) z.hidden = true; }, 0);
     viewer.dur = 7000 * speedFactor();
     const color = ad.color || "#243640";
     $("stage").style.setProperty("--solid", color);
@@ -708,10 +745,91 @@
     setPaused(false);
   }
 
+
+  // ---------- הגדלה למסך מלא: תמונה/סרטון, עם זום, גרירה וסגירה נגישה ----------
+  const lb = { el: null, scale: 1, x: 0, y: 0, pts: new Map(), pinch0: 0, scale0: 1, drag: null, wasPaused: false };
+  function openLightbox() {
+    const item = viewer.seq[viewer.idx];
+    if (!item || item.type !== "news") return;
+    const a = item.a;
+    const media = a.video_url && !/youtube/.test(a.video_url)
+      ? `<video id="lb-media" src="${esc(a.video_url)}" ${a.image_url ? `poster="${esc(a.image_url)}"` : ""} controls autoplay playsinline></video>`
+      : a.image_url ? `<img id="lb-media" src="${esc(a.image_url)}" alt="${esc(a.title)}" draggable="false">` : "";
+    if (!media) return;
+    lb.wasPaused = viewer.paused; setPaused(true);
+    let el = $("lb");
+    if (!el) { el = document.createElement("div"); el.id = "lb"; el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "תצוגה מוגדלת"); document.body.appendChild(el); }
+    el.innerHTML = `<div class="lb-stage" id="lb-stage">${media}</div>
+      <div class="lb-bar" role="toolbar" aria-label="כלי תצוגה">
+        <button id="lb-out" aria-label="הקטנה">${icon("minus", 26, 2.2)}</button>
+        <button id="lb-reset" aria-label="גודל מקורי" class="lb-pct">100%</button>
+        <button id="lb-in" aria-label="הגדלה">${icon("plus", 26, 2.2)}</button>
+      </div>
+      <button class="lb-x" id="lb-x" aria-label="סגירה">${icon("close", 30, 2.2)}</button>`;
+    el.classList.add("open"); lb.el = el; lb.scale = 1; lb.x = 0; lb.y = 0; lbApply();
+    $("lb-x").focus();
+    $("lb-x").onclick = closeLightbox;
+    $("lb-in").onclick = () => lbZoom(1.4);
+    $("lb-out").onclick = () => lbZoom(1 / 1.4);
+    $("lb-reset").onclick = () => { lb.scale = 1; lb.x = 0; lb.y = 0; lbApply(); };
+    const st = $("lb-stage");
+    st.onclick = (e) => { if (e.target === st && lb.scale === 1) closeLightbox(); };
+    st.ondblclick = (e) => { if (e.target.tagName === "VIDEO") return; if (lb.scale > 1) { lb.scale = 1; lb.x = lb.y = 0; } else lb.scale = 2.5; lbApply(); };
+    st.addEventListener("wheel", (e) => { e.preventDefault(); lbZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+    st.addEventListener("pointerdown", (e) => {
+      if (e.target.tagName === "VIDEO" && lb.scale === 1) return;
+      lb.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (lb.pts.size === 2) { const [p, q] = [...lb.pts.values()]; lb.pinch0 = Math.hypot(p[0] - q[0], p[1] - q[1]); lb.scale0 = lb.scale; lb.drag = null; }
+      else if (lb.scale > 1) lb.drag = { x: e.clientX - lb.x, y: e.clientY - lb.y };
+    });
+    st.addEventListener("pointermove", (e) => {
+      if (!lb.pts.has(e.pointerId)) return;
+      lb.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (lb.pts.size === 2 && lb.pinch0) { const [p, q] = [...lb.pts.values()]; lb.scale = Math.min(6, Math.max(1, lb.scale0 * Math.hypot(p[0] - q[0], p[1] - q[1]) / lb.pinch0)); lbApply(); }
+      else if (lb.drag && lb.scale > 1) { lb.x = e.clientX - lb.drag.x; lb.y = e.clientY - lb.drag.y; lbApply(); }
+    });
+    const up = (e) => { lb.pts.delete(e.pointerId); if (lb.pts.size < 2) lb.pinch0 = 0; if (!lb.pts.size) lb.drag = null; if (lb.scale === 1) { lb.x = lb.y = 0; lbApply(); } };
+    st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+  }
+  function lbApply() {
+    const m = $("lb-media"); if (!m) return;
+    m.style.transform = `translate(${lb.x}px, ${lb.y}px) scale(${lb.scale})`;
+    const pct = $("lb-reset"); if (pct) pct.textContent = Math.round(lb.scale * 100) + "%";
+  }
+  function lbZoom(f) { lb.scale = Math.min(6, Math.max(1, lb.scale * f)); if (lb.scale === 1) { lb.x = lb.y = 0; } lbApply(); }
+  function closeLightbox() {
+    const el = $("lb"); if (!el || !el.classList.contains("open")) return;
+    el.classList.remove("open"); el.innerHTML = "";
+    if (!lb.wasPaused) setPaused(false);
+  }
+
+  // ---------- מעבר מהיר בין העדכונים: רשימת כל הסטטוסים, פס התקדמות לחיץ וגלגלת ----------
+  function openQuickList() {
+    let el = $("qlist");
+    if (!el) { el = document.createElement("div"); el.id = "qlist"; el.className = "qlist"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "כל העדכונים"); $("viewer").appendChild(el); }
+    el.innerHTML = `<div class="ql-head"><b>כל העדכונים</b><span>${viewer.seq.filter((x) => x.type === "news").length}</span><button class="ico" id="ql-x" aria-label="סגירה">${icon("close", 24, 2)}</button></div>
+      <div class="ql-list">${viewer.seq.map((x, i) => {
+        if (x.type !== "news") return `<button class="ql-row ql-ad" data-i="${i}"><span class="ql-th"></span><span class="ql-t"><b>מודעה</b></span></button>`;
+        const a = x.a; const unseen = !seen.has(sk(a));
+        return `<button class="ql-row${i === viewer.idx ? " cur" : ""}" data-i="${i}" ${i === viewer.idx ? 'aria-current="true"' : ""}>
+          <span class="ql-th">${a.image_url ? `<img src="${esc(a.image_url)}" alt="" loading="lazy">` : ""}${a.video_url ? '<i class="ql-play"></i>' : ""}</span>
+          <span class="ql-t"><b>${esc(a.title)}</b><small>${esc(timeLabel(a.published_at))}${unseen ? ' · <em>חדש</em>' : ""}</small></span></button>`;
+      }).join("")}</div>`;
+    el.classList.add("open"); setPaused(true);
+    const cur = el.querySelector(".cur"); if (cur) cur.scrollIntoView({ block: "center" });
+    $("ql-x").onclick = closeQuickList;
+    el.querySelectorAll(".ql-row").forEach((b) => (b.onclick = () => { closeQuickList(true); show(Number(b.dataset.i)); }));
+  }
+  function closeQuickList(jumped) { const el = $("qlist"); if (!el || !el.classList.contains("open")) return; el.classList.remove("open"); if (jumped !== true) setPaused(false); }
+  $("bars").addEventListener("click", (e) => { const i = e.target.closest("i"); if (!i) return; e.stopPropagation(); show([...$("bars").children].indexOf(i)); });
+  let wheelAt = 0;
+  $("stage").addEventListener("wheel", (e) => { if (!viewer.open || $("panel").classList.contains("open") || Date.now() - wheelAt < 450 || Math.abs(e.deltaY) < 8) return; wheelAt = Date.now(); show(viewer.idx + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
   $("v-x").onclick = closeViewer;
   // כפתור עצירה / המשך (גם רווח במקלדת, או לחיצה ארוכה על המסך)
   document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest("#v-pause")) { e.stopPropagation(); setPaused(!viewer.paused); $("stage").classList.remove("paused"); }
+    else if (e.target.closest && e.target.closest("#v-zoom")) { e.stopPropagation(); openLightbox(); }
+    else if (e.target.closest && e.target.closest("#v-list")) { e.stopPropagation(); openQuickList(); }
   }, true);
   $("arr-prev").onclick = () => show(viewer.idx - 1);
   $("arr-next").onclick = () => show(viewer.idx + 1);
@@ -720,7 +838,7 @@
   const stage = $("stage");
 
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a, .panel")) return;
+    if (e.target.closest("button, a, .panel, #bars, #qlist")) return;
     downAt = Date.now(); downY = e.clientY; downX = e.clientX; held = false;
     holdTimer = setTimeout(() => { held = true; setPaused(true); }, 200);
   });
@@ -735,6 +853,7 @@
     if (dy < -70 && Math.abs(dx) < 80) return openPanel();
     if (Math.abs(dx) > 60) return show(viewer.idx + (dx > 0 ? 1 : -1));
     if (e.target.closest("#ad-tap") && viewer.curAd) { window.open(adHref(viewer.curAd), "_blank", "noopener"); return; }
+    if (e.target.closest(".s-img") && !e.target.closest(".s-yt, .s-caption, .tap") && !viewer.curAd) return openLightbox();
         if (e.target.closest("#tap-prev")) show(viewer.idx - 1);
     else if (e.target.closest("#tap-next")) show(viewer.idx + 1);
   });
@@ -742,6 +861,15 @@
 
   document.addEventListener("keydown", (e) => {
     if (!viewer.open) return;
+    if ($("lb") && $("lb").classList.contains("open")) {
+      if (e.key === "Escape") closeLightbox(); else if (e.key === "+" || e.key === "=") lbZoom(1.4); else if (e.key === "-") lbZoom(1 / 1.4); else if (e.key === "0") { lb.scale = 1; lb.x = lb.y = 0; lbApply(); }
+      return;
+    }
+    if ($("qlist") && $("qlist").classList.contains("open")) { if (e.key === "Escape") closeQuickList(); return; }
+    if (e.key === "PageDown" || e.key === "j") return show(viewer.idx + 1);
+    if (e.key === "PageUp" || e.key === "k") return show(viewer.idx - 1);
+    if (e.key === "Home") return show(0);
+    if (e.key === "End") return show(viewer.seq.length - 1);
     if (e.key === "Escape") $("panel").classList.contains("open") ? closePanel() : closeViewer();
     else if (e.key === "ArrowLeft") show(viewer.idx + 1);
     else if (e.key === "ArrowRight") show(viewer.idx - 1);
