@@ -248,14 +248,15 @@
       const j = await r.json();
       const c = j.current, d = j.daily;
       const now = Date.now();
-      const hrs = j.hourly.time.map((t, i) => ({ t: Date.parse(t + "+02:00"), i })).filter((x) => x.t >= now - 3600e3).slice(0, 24);
+      const nowIl = new Date(now - 3600e3).toLocaleString("sv-SE", { timeZone: "Asia/Jerusalem" }).replace(" ", "T").slice(0, 13);
+      const hrs = j.hourly.time.map((t, i) => ({ t: t, i })).filter((x) => x.t.slice(0, 13) >= nowIl).slice(0, 24);
       const days = d.time.map((t, i) => {
         const dt = new Date(t + "T12:00:00");
         return `<div class="fc-day"><b>${i === 0 ? "היום" : "יום " + DAYN[dt.getDay()]}</b><span class="fc-w">${WX(d.weather_code[i])}</span>
           <span class="fc-p">${d.precipitation_probability_max[i] != null ? d.precipitation_probability_max[i] + "%" : ""}</span>
           <span class="fc-t"><b>${Math.round(d.temperature_2m_max[i])}°</b> ${Math.round(d.temperature_2m_min[i])}°</span></div>`;
       }).join("");
-      const hours = hrs.filter((_, k) => k % 3 === 0).map((x) => `<div class="fc-h"><small>${new Date(x.t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" })}</small><b>${Math.round(j.hourly.temperature_2m[x.i])}°</b><small>${j.hourly.precipitation_probability[x.i]}%</small></div>`).join("");
+      const hours = hrs.filter((_, k) => k % 3 === 0).map((x) => `<div class="fc-h"><small>${x.t.slice(11, 16)}</small><b>${Math.round(j.hourly.temperature_2m[x.i])}°</b><small>${j.hourly.precipitation_probability[x.i]}%</small></div>`).join("");
       body().innerHTML = `<div class="fc-now"><div class="fc-big">${Math.round(c.temperature_2m)}°</div><div><b>${WX(c.weather_code)}</b><small>מורגש ${Math.round(c.apparent_temperature)}° · לחות ${c.relative_humidity_2m}% · רוח ${Math.round(c.wind_speed_10m)} קמ"ש</small></div></div>
         <h3 class="sheet-h">בשעות הקרובות</h3><div class="fc-hours">${hours}</div>
         <h3 class="sheet-h">7 ימים קדימה</h3><div class="fc-days">${days}</div>
