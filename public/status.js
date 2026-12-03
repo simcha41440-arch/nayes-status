@@ -502,6 +502,12 @@
       // הדפדפן חסם את הקול: מסמנים בבירור איך מפעילים אותו
       if (btn && a.video_sound && v.muted) { btn.classList.add("hint"); btn.setAttribute("aria-label", "הפעלת קול"); btn.insertAdjacentHTML("beforeend", '<span class="snd-lbl">הפעלת קול</span>'); }
     };
+    // הדפדפן חסם קול ברגע הפתיחה: המגע הראשון של הקורא על המסך מפעיל את הקול מיד
+    if (a.video_sound) document.addEventListener("pointerdown", (e) => {
+      if (!v.isConnected || !v.muted || !soundOn || (e.target.closest && e.target.closest("#sound-btn"))) return;
+      v.muted = false; v.play().catch(() => {}); paint();
+      if (btn) { btn.classList.remove("hint"); const l = btn.querySelector(".snd-lbl"); if (l) l.remove(); }
+    }, { once: true, capture: true });
     if (btn) btn.onclick = (e) => {
       e.stopPropagation();
       soundOn = v.muted;
