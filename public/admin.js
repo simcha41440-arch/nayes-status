@@ -1,4 +1,15 @@
 (function () {
+  // רק מכשיר של בעל האתר (שהתחבר עם חשבון הבעלים) רואה את לוח הבקרה. לכל השאר: "הדף לא נמצא".
+  // (האבטחה האמיתית בשרת: אסימון מכשיר + סיסמה. כאן רק מסתירים את הדף עצמו.)
+  let ownerDevice = false;
+  try { ownerDevice = Boolean(localStorage.getItem("nayes_profile")); } catch {}
+  if (!ownerDevice && location.hash !== "#owner") {
+    document.title = "הדף לא נמצא";
+    document.body.innerHTML = '<main style="max-width:520px;margin:18vh auto;padding:0 20px;font-family:system-ui,sans-serif;text-align:center;color:#444"><h1 style="font-size:28px">404</h1><p>הדף שחיפשתם לא נמצא.</p><a href="/" style="color:#0a7d5a;font-weight:600">לדף הראשי</a></main>';
+    document.body.style.visibility = "visible";
+    return;
+  }
+  document.body.style.visibility = "visible";
   const TOKEN_KEY = "nayes_admin_token";
   let token = null;
   try { token = localStorage.getItem(TOKEN_KEY); } catch {}

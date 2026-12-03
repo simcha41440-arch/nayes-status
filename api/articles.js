@@ -90,7 +90,8 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     // מטמון קצר ב-CDN: עומס נמוך על המסד, ועדיין עדכני תוך פחות מדקה.
-    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+    // בדיקת "יש חדש?" (after) תמיד טרייה; רשימה רגילה נשמרת ב-CDN לזמן קצר
+    res.setHeader("Cache-Control", req.query.after ? "no-store" : "public, s-maxage=15, stale-while-revalidate=30");
     res.status(200).json({ articles: data });
   } catch (err) {
     console.error(err);

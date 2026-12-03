@@ -98,6 +98,22 @@
     }
     if (new URLSearchParams(location.search).get("search")) openSearch();
     setInterval(refresh, 60000);
+    // "יש חדש?": בדיקה קלה כל 8 שניות כשהאתר פתוח לפני הקורא, כך שהנקודה האדומה מופיעה מיד בלי רענון
+    setInterval(peek, 8000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    window.addEventListener("focus", () => refresh());
+    window.addEventListener("online", () => refresh());
+  }
+
+  const latestPub = () => articles.reduce((m, a) => Math.max(m, Date.parse(a.published_at) || 0), 0);
+  let peeking = false;
+  async function peek() {
+    if (document.hidden || peeking || DEMO_MODE) return;
+    peeking = true;
+    try {
+      const r = await api({ after: new Date(latestPub()).toISOString(), limit: 5 });
+      if (r.articles && r.articles.length) await refresh();
+    } finally { peeking = false; }
   }
 
   // רענון כל דקה, גם כשהלשונית ברקע, כדי שהסימון על האייקון יתעדכן
