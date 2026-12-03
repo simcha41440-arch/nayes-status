@@ -748,6 +748,7 @@
         <button id="wa">${icon("whatsapp", 20)}<span>וואטסאפ</span></button>
         <button id="send">${icon("share", 20)}<span>מייל ועוד</span></button>
         <button id="copy">${icon("link", 20)}<span>העתקת קישור</span></button>
+        <button id="report"><span style="font-size:20px;line-height:20px">🚩</span><span>דיווח</span></button>
         <button id="p-close">${icon("close", 20)}<span>סגירה</span></button>
       </div>`;
 
@@ -757,6 +758,30 @@
     $("v-menu").onclick = openPanel;
     $("heart").onclick = (e) => { e.stopPropagation(); reactWith(a, HEART); };
     $("panel").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => reactWith(a, b.dataset.e)));
+    $("report").onclick = (e) => {
+      e.stopPropagation();
+      const REASONS = ["טעות בעובדות", "התמונה או הסרטון לא קשורים", "תוכן לא הולם", "כפילות", "אחר"];
+      $("panel").innerHTML = `<div class="details" style="display:block">
+        <p style="font-weight:700;margin:0 0 8px">🚩 דיווח על העדכון</p>
+        <div id="rp-reasons" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${REASONS.map((r, i) => `<button type="button" class="rp-r" data-r="${esc(r)}" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px;font-size:14px;cursor:pointer">${esc(r)}</button>`).join("")}</div>
+        <textarea id="rp-text" maxlength="500" placeholder="פרטים (לא חובה)" style="width:100%;min-height:56px;border-radius:10px;border:0;padding:8px;font:inherit;box-sizing:border-box"></textarea>
+        <div class="acts" style="margin-top:8px"><button id="rp-send">שליחה</button><button id="rp-cancel">ביטול</button></div>
+        <p id="rp-msg" style="margin:6px 0 0;font-size:14px"></p></div>`;
+      let reason = "";
+      $("panel").querySelectorAll(".rp-r").forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); reason = b.dataset.r; $("panel").querySelectorAll(".rp-r").forEach((x) => (x.style.background = x === b ? "#1f9d55" : "rgba(255,255,255,.12)")); }));
+      $("rp-cancel").onclick = (ev) => { ev.stopPropagation(); show(viewer.idx); setTimeout(openPanel, 50); };
+      $("rp-send").onclick = async (ev) => {
+        ev.stopPropagation();
+        if (!reason) { $("rp-msg").textContent = "נא לבחור סיבה"; return; }
+        $("rp-msg").textContent = "שולח...";
+        try {
+          const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "report", body: `דיווח: ${reason}\nעדכון: ${a.title}\nhttps://${location.host}/article/${a.slug}\n${$("rp-text").value}` }) });
+          const d = await r.json().catch(() => ({}));
+          $("rp-msg").textContent = r.ok ? "תודה, הדיווח התקבל ✓" : (d.error || "השליחה נכשלה, נסו שוב");
+          if (r.ok) setTimeout(closePanel, 1500);
+        } catch { $("rp-msg").textContent = "השליחה נכשלה, נסו שוב"; }
+      };
+    };
     $("copy").onclick = async (e) => {
       try { await navigator.clipboard.writeText(location.origin + articleUrl(a)); e.currentTarget.querySelector("span").textContent = "הועתק"; } catch {}
     };

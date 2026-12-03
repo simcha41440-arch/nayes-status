@@ -549,7 +549,7 @@
   }
 
   // ---------- פניות ----------
-  const TOPICS = { media: "🎥 תמונה / סרטון לפרסום", general: "פנייה כללית", ads: "📣 פרסום", correction: "תיקון / טעות", message: "💬 הודעה ממשתמש", comment: "💭 תגובה", update: "📰 עדכון מקורא" };
+  const TOPICS = { media: "🎥 תמונה / סרטון לפרסום", general: "פנייה כללית", ads: "📣 פרסום", correction: "תיקון / טעות", report: "🚩 דיווח על עדכון", message: "💬 הודעה ממשתמש", comment: "💭 תגובה", update: "📰 עדכון מקורא" };
   async function renderMessages(panel) {
     panel.innerHTML = `<div class="skeleton" style="height:200px"></div>`;
     let list = [];

@@ -4,7 +4,7 @@ import { db } from "./_lib/db.js";
 // טופס יצירת קשר. הפנייה נשמרת בלוח הבקרה ונשלחת למייל של בעל האתר.
 // כתובת המייל נמצאת רק בהגדרות השרת (CONTACT_EMAIL) ולא מופיעה באתר בשום מקום.
 
-const TOPICS = { general: "פנייה כללית", ads: "פרסום באתר", correction: "תיקון או דיווח על טעות" };
+const TOPICS = { general: "פנייה כללית", ads: "פרסום באתר", correction: "תיקון או דיווח על טעות", report: "דיווח על עדכון" };
 const recent = new Map();
 
 function clean(v, max) {
@@ -39,7 +39,8 @@ export default async function handler(req, res) {
     email: clean(b.email, 120) || null,
     body: clean(b.body, 3000),
   };
-  if (!msg.name || msg.body.length < 5 || (!msg.phone && !msg.email)) {
+  if (msg.topic === "report") { msg.name = msg.name || "דיווח מגולש"; msg.body = clean(b.body, 1500); }
+  if (msg.topic === "report" ? msg.body.length < 5 : (!msg.name || msg.body.length < 5 || (!msg.phone && !msg.email))) {
     res.status(400).json({ error: "נא למלא שם, טלפון או מייל, ותוכן הפנייה" });
     return;
   }
