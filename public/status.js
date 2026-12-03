@@ -383,11 +383,49 @@
     show(start);
   }
 
+  // כשהחלק העליון של התמונה בהיר: הכיתוב והאייקונים למעלה הופכים לשחורים, כדי שתמיד יראו אותם
+  function adaptHead() {
+    const stage = $("stage");
+    if (!stage) return;
+    stage.classList.remove("lt");
+    const media = $("s-media");
+    const el = media && media.querySelector(".s-img img, .s-img video");
+    if (!el) return;
+    const src = el.tagName === "VIDEO" ? el.getAttribute("poster") : el.getAttribute("src");
+    if (!src) return;
+    const token = ++adaptHead.n;
+    const im = new Image();
+    im.onload = () => {
+      if (token !== adaptHead.n || !el.isConnected || !im.naturalWidth) return;
+      try {
+        const sr = stage.getBoundingClientRect(), box = el.parentElement.getBoundingClientRect();
+        const k = Math.min(box.width / im.naturalWidth, box.height / im.naturalHeight);
+        const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+        const left = box.left + (box.width - dw) / 2 - sr.left, top = box.top + (box.height - dh) / 2 - sr.top;
+        const H = 70; // גובה אזור הפסים והכותרת
+        const y0 = Math.max(0, top), y1 = Math.min(H, top + dh);
+        const x0 = Math.max(0, left), x1 = Math.min(sr.width, left + dw);
+        if (y1 - y0 < H * 0.5 || x1 - x0 < sr.width * 0.6) return; // התמונה לא מגיעה לאזור הכותרת: רקע כהה
+        const c = document.createElement("canvas"); c.width = 48; c.height = 16;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        g.drawImage(im, (x0 - left) / k, (y0 - top) / k, (x1 - x0) / k, (y1 - y0) / k, 0, 0, c.width, c.height);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let sum = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+        stage.classList.toggle("lt", sum / n > 150);
+      } catch {}
+    };
+    im.src = src;
+  }
+  adaptHead.n = 0;
+  window.addEventListener("resize", () => { if (viewer.open) adaptHead(); });
+
   // הרחבה: אותו מסך בדיוק, רק מתפרס על כל המסך (וגם מסך מלא של הדפדפן כשאפשר)
   function setWide(on) {
     const vw = $("viewer");
     if (!vw) return;
     vw.classList.toggle("wide", on);
+    setTimeout(adaptHead, 80);
     const z = $("v-zoom");
     if (z) { z.setAttribute("aria-pressed", on ? "true" : "false"); z.title = on ? "חזרה לגודל רגיל" : "הגדלה למסך מלא"; }
     try {
@@ -478,25 +516,34 @@
     if (!v) return;
     viewer.dur = 15000;
     // הסרטון לא נטען (חסימת סינון/רשת): מציגים את תמונת הסרטון במקומו, במקום תיבה שבורה
-    v.onerror = () => {
+    let attempts = 0, recovered = false;
+    const fallback = () => {
       const box = v.parentElement;
       if (box && a.image_url) {
-        box.innerHTML = `<img src="${esc(a.image_url)}" alt=""><button class="vretry" type="button">הסרטון עדיין לא נפתח (ייתכן שנבדק בסינון). לחץ כאן לנסות שוב עם קול</button>`;
+        box.innerHTML = `<img src="${esc(a.image_url)}" alt=""><button class="vretry" type="button" aria-label="ניגון">${icon("play", 30)}</button>`;
         const sb = $("sound-btn"); if (sb) sb.remove();
         const rb = box.querySelector(".vretry");
         if (rb) rb.onclick = (e) => { e.stopPropagation(); show(viewer.idx); };
       }
     };
-    v.addEventListener("error", v.onerror, { once: true });
+    // הסרטון נכשל בטעינה (למשל סינון שעוצר אותו): לא מוותרים ולא עוברים לתמונה נעה בלי קול, אלא מנסים שוב ושוב עד שייפתח
+    v.onerror = () => {
+      if (++attempts > 25) return fallback();
+      setTimeout(() => {
+        if ($("s-video") !== v || !v.isConnected) return;
+        const u = a.video_url;
+        v.src = u + (u.includes("?") ? "&" : "?") + "r=" + attempts;
+        v.load();
+        v.play().catch(() => {});
+      }, Math.min(3000 * attempts, 15000));
+    };
+    v.addEventListener("loadeddata", () => { if (attempts > 0 && !recovered) { recovered = true; play(); } });
     // הסרטון נחסם בשקט (סינון) ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה במקומו
     // הסרטון מתעכב (למשל בדיקת סינון שאורכת עד דקה): מציגים תמונה נעה עם הודעה, ומנסים שוב עד שייפתח
     const waitBox = v.parentElement;
     const stalled = () => v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended;
     let tries = 0;
-    const overlay = () => {
-      if (!waitBox || waitBox.querySelector(".vwait")) return;
-      waitBox.insertAdjacentHTML("beforeend", `${a.image_url ? `<img class="vwait-img" src="${esc(a.image_url)}" alt="">` : ""}<div class="vwait" role="status">הסרטון בבדיקה או בטעינה (בסינון זה יכול לקחת עד דקה), ייפתח עם קול בעוד רגע…</div>`);
-    };
+    const overlay = () => {}; // בלי הודעה ובלי תמונה נעה: ממתינים בשקט עד שהסרטון נפתח
     const clearWait = () => waitBox && waitBox.querySelectorAll(".vwait, .vwait-img").forEach((x) => x.remove());
     v.addEventListener("canplay", clearWait);
     v.addEventListener("playing", clearWait);
@@ -504,7 +551,7 @@
       if ($("s-video") !== v || !v.isConnected) return;
       if (!stalled()) return;
       overlay();
-      if (++tries > 10) return v.onerror();
+      if (++tries > 10) return;
       v.play().catch(() => {});
       setTimeout(watch, 8000);
     };
@@ -630,6 +677,7 @@
          ${a.impact ? `<p class="tip">מה זה אומר עליך? ${esc(a.impact)}</p>` : ""}</div>`;
     setupVideo(a);
     setupCaption();
+    adaptHead();
     { const z = $("v-zoom"); if (z) z.hidden = !($("s-media").querySelector("img, video")); }
     if (yt) setupYt(); // סרטון מיוטיוב: מתנגן לבד, הפס מתקדם לפי הסרטון, ובסופו עוברים לסטטוס הבא
 
