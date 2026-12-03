@@ -383,7 +383,24 @@
     show(start);
   }
 
+  // הרחבה: אותו מסך בדיוק, רק מתפרס על כל המסך (וגם מסך מלא של הדפדפן כשאפשר)
+  function setWide(on) {
+    const vw = $("viewer");
+    if (!vw) return;
+    vw.classList.toggle("wide", on);
+    const z = $("v-zoom");
+    if (z) { z.setAttribute("aria-pressed", on ? "true" : "false"); z.title = on ? "חזרה לגודל רגיל" : "הגדלה למסך מלא"; }
+    try {
+      if (on && !document.fullscreenElement && vw.requestFullscreen) vw.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch {}
+  }
+  document.addEventListener("fullscreenchange", () => {
+    const vw = $("viewer");
+    if (!document.fullscreenElement && vw && vw.classList.contains("wide")) setWide(false);
+  });
   function closeViewer() {
+    setWide(false);
     viewer.open = false;
     cancelAnimationFrame(viewer.raf);
     $("viewer").classList.remove("open");
@@ -855,7 +872,7 @@
   // כפתור עצירה / המשך (גם רווח במקלדת, או לחיצה ארוכה על המסך)
   document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest("#v-pause")) { e.stopPropagation(); setPaused(!viewer.paused); $("stage").classList.remove("paused"); }
-    else if (e.target.closest && e.target.closest("#v-zoom")) { e.stopPropagation(); openLightbox(); }
+    else if (e.target.closest && e.target.closest("#v-zoom")) { e.stopPropagation(); setWide(!$("viewer").classList.contains("wide")); }
     else if (e.target.closest && e.target.closest("#v-list")) { e.stopPropagation(); openQuickList(); }
   }, true);
   $("arr-prev").onclick = () => show(viewer.idx - 1);
