@@ -403,6 +403,7 @@
     $("panel").classList.remove("open");
     [...$("bars").children].forEach((bar, j) => (bar.firstChild.style.width = j < i ? "100%" : "0"));
     const item = viewer.seq[i];
+    viewer.curAd = null;
     item.type === "news" ? renderNews(item.a) : renderAd(item.ad);
     preloadAhead(i);
     viewer.start = performance.now();
@@ -721,9 +722,8 @@
         viewer.dur = 7000 * speedFactor();
       });
     }
-    $("s-foot").innerHTML = `<a class="cta" id="cta" href="${adHref(ad)}" ${DEMO_MODE ? "" : 'target="_blank" rel="noopener sponsored"'}>${esc(ad.cta || "למידע נוסף")}</a>`;
+    $("s-foot").innerHTML = ""; // בלי כפתור: כל לחיצה על המודעה פותחת את האתר
     $("panel").innerHTML = "";
-    $("cta").addEventListener("click", (e) => { e.stopPropagation(); if (DEMO_MODE) closeViewer(); });
     wire();
     $("v-menu").onclick = (e) => e.stopPropagation();
   }
@@ -869,7 +869,7 @@
     if (dy > 90 && Math.abs(dx) < 80) return closeViewer();
     if (dy < -70 && Math.abs(dx) < 80) return openPanel();
     if (Math.abs(dx) > 60) return show(viewer.idx + (dx > 0 ? 1 : -1));
-    if (e.target.closest("#ad-tap") && viewer.curAd) { window.open(adHref(viewer.curAd), "_blank", "noopener"); return; }
+    if (viewer.curAd) { window.open(adHref(viewer.curAd), "_blank", "noopener"); return; }
     if (e.target.closest(".s-img") && !e.target.closest(".s-yt, .s-caption, .tap") && !viewer.curAd) return openLightbox();
         if (e.target.closest("#tap-prev")) show(viewer.idx - 1);
     else if (e.target.closest("#tap-next")) show(viewer.idx + 1);
