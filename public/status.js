@@ -360,7 +360,7 @@
     // המודעה החדשה ביותר אחרונה (כסטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
     const pool = ads.slice(1);
     const seq = [];
-    let k = 0;
+    let k = Math.floor(Math.random() * Math.max(1, pool.length)); // כל פתיחה מתחילה במודעה אחרת
     news.forEach((a, i) => {
       seq.push({ type: "news", a });
       if (pool.length && (i + 1) % 10 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
@@ -452,6 +452,8 @@
       if (box && a.image_url) { box.innerHTML = `<img src="${esc(a.image_url)}" alt="">`; const sb = $("sound-btn"); if (sb) sb.remove(); }
     };
     v.addEventListener("error", v.onerror, { once: true });
+    // הסרטון נחסם בשקט (סינון) ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה במקומו
+    setTimeout(() => { const cur = $("s-video"); if (cur === v && v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended) v.onerror(); }, 4000);
     const srcEl = v;
     v.onloadedmetadata = () => {
       if (isFinite(v.duration) && v.duration > 0) viewer.dur = Math.min(v.duration, 60) * 1000;

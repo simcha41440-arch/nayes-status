@@ -70,7 +70,14 @@ const store = async (name, buf, type) => {
   return `/media/${name}`;
 };
 const video = await store(`${id}.mp4`, await readFile(outFile), "video/mp4");
-const poster = await store(`${id}p.jpg`, frames[Math.min(2, frames.length - 1)].buffer, "image/jpeg");
+// תמונה נעה (WebP מונפש) כגיבוי: אם הסינון/הדפדפן חוסמים את הסרטון, התמונה עדיין זזה
+let poster = await store(`${id}p.jpg`, frames[Math.min(2, frames.length - 1)].buffer, "image/jpeg");
+try {
+  const anim = path.join(dir, "anim.webp");
+  await run(FFMPEG, ["-v", "error", "-y", "-t", "8", "-i", outFile, "-vf", "fps=10,scale=360:-2", "-loop", "0", "-q:v", "55", "-compression_level", "4", "-an", anim], { maxBuffer: 1 << 26 });
+  const ab = await readFile(anim);
+  if (ab.length < 2.5e6) { poster = await store(`${id}a.webp`, ab, "image/webp"); console.log("נוצרה תמונה נעה", ab.length); }
+} catch (e) { console.log("תמונה נעה נכשלה:", String(e.message).slice(0, 150)); }
 if (process.env.POST_SLUG) {
   const { error: ue } = await db().from("articles").update({ video_url: video, image_url: poster, video_sound: true }).eq("slug", process.env.POST_SLUG);
   if (ue) throw ue;
