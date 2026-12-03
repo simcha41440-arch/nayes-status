@@ -74,6 +74,16 @@ if (process.env.POST_UNPUBLISH) {
 const { POST_TITLE, POST_SUMMARY, POST_BODY, POST_CATEGORY, POST_SOURCE, POST_SLUG, POST_YOUTUBE, POST_CREDIT } = process.env;
 const media = POST_YOUTUBE ? await youtube(POST_YOUTUBE.trim()) : {};
 if (POST_YOUTUBE) media.image_credit = POST_CREDIT || "וידאו: יוטיוב";
+// תמונה שהעלה בעל האתר: POST_IMAGE="repo:uploads/שם.png" (קובץ שנמצא בענף); נבדקת ונשמרת כמו כל תמונה
+if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("repo:")) {
+  const { readFile } = await import("node:fs/promises");
+  const f = process.env.POST_IMAGE.slice(5);
+  if (!/^uploads\/[\w.-]+$/.test(f)) throw new Error("נתיב לא תקין");
+  const type = /\.png$/i.test(f) ? "image/png" : /\.webp$/i.test(f) ? "image/webp" : "image/jpeg";
+  const stored = await checkAndStore({ buffer: await readFile(f), type });
+  if (!stored.approved) throw new Error("התמונה לא עברה בדיקה: " + stored.reason);
+  Object.assign(media, { image_url: stored.url, image_credit: POST_CREDIT || null });
+}
 if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
   // לא נמצאה תמונה מתאימה: המבזק עולה בלי תמונה ולא נעצר
   try { Object.assign(media, await commons(process.env.POST_IMAGE)); } catch (e) { console.log("בלי תמונה:", e.message); }
