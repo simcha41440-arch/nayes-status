@@ -47,7 +47,7 @@
   function toolRow(k) {
     const o = state.oref[0];
     const row = (key, ic, name, last, end) => `<button class="chan" data-tool="${key}">
-      <div class="av plain" style="--s:52px"><span class="face ic" style="background:${CHANNEL_COLORS[ic]}">${icon(ic, 24, 1.7)}</span></div>
+      <div class="av plain" style="--s:52px"><span class="face ic" style="--ic:${CHANNEL_COLORS[ic]}">${icon(ic, 24, 1.7)}</span></div>
       <span class="mid"><b>${esc(name)}</b><span class="last">${esc(last)}</span></span>
       <span class="end"><span class="t">${esc(end)}</span><span class="pin-ic">${icon("pin", 16, 1.8)}</span></span></button>`;
     const city = getPrefs().city || "ירושלים";
@@ -71,7 +71,7 @@
     if (!box) return;
     const city = getPrefs().city || "ירושלים";
     const card = (key, ic, name, sub, btn) => `<div class="disc">
-      <span class="d-ic" style="background:${CHANNEL_COLORS[ic] || CHANNEL_COLORS.general}">${icon(ic, 30, 1.6)}</span>
+      <span class="d-ic" style="--ic:${CHANNEL_COLORS[ic] || CHANNEL_COLORS.general}">${icon(ic, 34, 1.9)}</span>
       <b>${esc(name)}</b><small>${esc(sub)}</small>
       <button class="follow" data-tool="${key}">${esc(btn)}</button></div>`;
     const pinnedNow = getPrefs().pinned || [];

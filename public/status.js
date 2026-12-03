@@ -212,7 +212,7 @@
     return `<div class="av ${plain ? "plain" : ""}" style="--s:${size}px">${plain ? "" : ring(total, total - unseen(ch.items), size)}
       ${ch.logo
         ? `<span class="face logo">${esc(ch.face)}</span>`
-        : `<span class="face ic" style="background:${COLORS[ch.icon] || COLORS.general}">${icon(ch.icon, Math.round(size * 0.46), 1.7)}</span>`}</div>`;
+        : `<span class="face ic" style="--ic:${COLORS[ch.icon] || COLORS.general}">${icon(ch.icon, Math.round(size * 0.46), 1.7)}</span>`}</div>`;
   }
 
   function timeLabel(iso) {
@@ -311,7 +311,7 @@
       (list.length ? list.map((a) => {
         const key = a.is_breaking ? "hot" : a.category;
         return `<button class="chan" data-slug="${esc(a.slug)}">
-          <div class="av plain" style="--s:46px"><span class="face ic" style="background:${COLORS[key] || COLORS.general}">${icon(key, 21, 1.7)}</span></div>
+          <div class="av plain" style="--s:46px"><span class="face ic" style="--ic:${COLORS[key] || COLORS.general}">${icon(key, 21, 1.7)}</span></div>
           <span class="mid"><b>${esc(a.title)}</b><span class="last">${esc(a.summary || "")}</span></span>
           <span class="end"><span class="t">${esc(clock(a.published_at))}</span></span></button>`;
       }).join("") : `<div class="empty">לא נמצאו עדכונים</div>`);
