@@ -611,15 +611,15 @@
     const btn = $("sound-btn");
     const paint = () => { if (btn) btn.innerHTML = icon(v.muted ? "soundOff" : "soundOn", 24); };
     const play = async () => {
-      v.muted = !(a.video_sound && soundOn);
+      v.muted = !(soundOn);
       try { await v.play(); }
       catch { v.muted = true; try { await v.play(); } catch {} } // הדפדפן חסם קול: מנגנים בשקט
       paint();
       // הדפדפן חסם את הקול: מסמנים בבירור איך מפעילים אותו
-      if (btn && a.video_sound && v.muted) { btn.classList.add("hint"); btn.setAttribute("aria-label", "הפעלת קול"); btn.insertAdjacentHTML("beforeend", '<span class="snd-lbl">הפעלת קול</span>'); }
+      if (btn && v.muted) { btn.classList.add("hint"); btn.setAttribute("aria-label", "הפעלת קול"); btn.insertAdjacentHTML("beforeend", '<span class="snd-lbl">הפעלת קול</span>'); }
     };
     // הדפדפן חסם קול ברגע הפתיחה: המגע הראשון של הקורא על המסך מפעיל את הקול מיד
-    if (a.video_sound) document.addEventListener("pointerdown", (e) => {
+    document.addEventListener("pointerdown", (e) => {
       if (!v.isConnected || !v.muted || !soundOn || (e.target.closest && e.target.closest("#sound-btn"))) return;
       v.muted = false; v.play().catch(() => {}); paint();
       if (btn) { btn.classList.remove("hint"); const l = btn.querySelector(".snd-lbl"); if (l) l.remove(); }
@@ -716,7 +716,7 @@
          ${caption(title, a.summary, a.image_credit, sumBody)}`
       : a.video_url
       ? `<div class="s-img"><video id="s-video" src="${esc(a.video_url)}" ${a.image_url ? `poster="${esc(a.image_url)}"` : ""} playsinline muted preload="auto"></video></div>
-         ${a.video_sound ? `<button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>` : ""}
+         <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
          ${caption(title, a.summary, a.image_credit, sumBody)}`
       : a.image_url
       ? `<div class="s-img"><img src="${esc(a.image_url)}" alt=""></div>
