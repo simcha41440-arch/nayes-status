@@ -173,7 +173,7 @@
   function recentOnly(list) {
     const day = Date.now() - 24 * 3600 * 1000;
     // שירים חדשים (סרטונים) נשארים; כל השאר נעלמים אחרי 24 שעות, כמו בסטטוס
-    return list.filter((a) => a.category === "music" || Date.parse(a.published_at) > day);
+    return list.filter((a) => Date.parse(a.published_at) > day);
   }
 
   function channels() {
@@ -192,7 +192,8 @@
     const hot = recent.filter((a) => a.is_breaking);
     if (hot.length) out.push({ key: "hot", name: "דחוף", icon: "hot", items: hot, muted: muted.includes("hot") });
     for (const [key, c] of Object.entries(CATEGORIES)) {
-      const items = recent.filter((a) => a.category === key);
+      // שירים חדשים: מקום נפרד שבו הסרטונים נשארים; בערוץ הכללי הם רק ב-24 השעות הראשונות
+      const items = key === "music" ? articles.filter((a) => a.category === "music") : recent.filter((a) => a.category === key);
       if (items.length) out.push({ key, name: c.name, icon: key, items, muted: muted.includes(key) });
     }
     return out;

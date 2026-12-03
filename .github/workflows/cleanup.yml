@@ -4,6 +4,7 @@ on:
     inputs:
       match: { description: "חלק משם המקור", required: false, default: "פיקוד העורף" }
       apply: { description: "1 = להסיר בפועל", required: false, default: "0" }
+      nomedia: { description: "1 = רק מבזקים בלי תמונה", required: false, default: "0" }
 jobs:
   c:
     runs-on: ubuntu-24.04
@@ -17,4 +18,5 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MATCH: ${{ inputs.match }}
+          NOMEDIA: ${{ inputs.nomedia }}
           APPLY: ${{ inputs.apply }}
