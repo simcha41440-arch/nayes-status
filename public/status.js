@@ -163,8 +163,7 @@
   // ---------- ערוצים ----------
   function recentOnly(list) {
     const day = Date.now() - 24 * 3600 * 1000;
-    const r = list.filter((a) => Date.parse(a.published_at) > day);
-    return r.length ? r : list.slice(0, 10);
+    return list.filter((a) => Date.parse(a.published_at) > day);
   }
 
   function channels() {
