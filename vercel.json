@@ -10,6 +10,10 @@
       "destination": "/api/adminpage?f=js"
     },
     {
+      "source": "/owner.js",
+      "destination": "/api/adminpage?f=owner"
+    },
+    {
       "source": "/admin",
       "destination": "/api/adminpage"
     },

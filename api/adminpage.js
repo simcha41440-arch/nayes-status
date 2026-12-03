@@ -18,7 +18,6 @@ const BOOT_HTML = `<!doctype html>
 <body style="margin:0;font-family:system-ui,sans-serif;color:#444;background:#fff">
 <main id="m" style="max-width:520px;margin:18vh auto;padding:0 20px;text-align:center">
 <h1 style="font-size:28px">404</h1><p>הדף שחיפשתם לא נמצא.</p><a href="/" style="color:#0a7d5a;font-weight:600">לדף הראשי</a>
-<div id="own" hidden style="margin-top:28px"><button id="send" style="font:inherit;padding:10px 18px;border-radius:10px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer">כניסה מהפרופיל שלי</button><p id="msg" style="color:#777"></p></div>
 </main><script src="/admin.js"></script></body></html>`;
 
 // כניסה שקטה: אם המכשיר כבר מאושר כבעל האתר (או חזר מקישור המייל), מקבלים עוגייה וטוענים מחדש את הדף.
@@ -43,14 +42,6 @@ const BOOT_JS = `(function () {
         if (r2.ok) { try { sessionStorage.setItem("adm_try", "1"); } catch (e) {} location.replace("/admin"); return; }
       } catch (e) {}
     }
-    if (location.hash === "#owner") {
-      document.getElementById("own").hidden = false;
-      document.getElementById("send").onclick = async function () {
-        var r3 = await call("sendProfileLink", {});
-        var d = await r3.json().catch(function () { return {}; });
-        document.getElementById("msg").textContent = r3.ok ? "נשלח קישור כניסה למייל של בעל האתר." : (d.error || "שגיאה");
-      };
-    }
   })();
 })();`;
 
@@ -59,6 +50,12 @@ export default function handler(req, res) {
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   const ok = verifyAdminCookie(cookie(req, "nayes_adm"));
   const js = req.query.f === "js";
+  if (req.query.f === "owner") {
+    // תוסף התפריט של בעל האתר: רק עם עוגייה. לכל השאר 404 ריק.
+    if (!ok) return res.status(404).send("");
+    res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+    return res.status(200).send(read("owner.js"));
+  }
   if (ok) {
     if (js) { res.setHeader("Content-Type", "application/javascript; charset=utf-8"); return res.status(200).send(read("admin.js")); }
     res.setHeader("Content-Type", "text/html; charset=utf-8");

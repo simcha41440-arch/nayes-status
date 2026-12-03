@@ -1,0 +1,25 @@
+name: סיכום יומי (ידני)
+on:
+  workflow_dispatch:
+    inputs:
+      hours: { description: "כמה שעות אחורה", required: false, default: "15" }
+      suffix: { description: "סיומת לכתובת", required: false, default: "-a" }
+      dry: { description: "בדיקה בלי פרסום (true/false)", required: false, default: "true" }
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev
+      - run: node scripts/summary-run.mjs
+        env:
+          FORCE_SUMMARY: "true"
+          SUMMARY_VERBOSE: "true"
+          SUMMARY_HOURS: ${{ inputs.hours }}
+          SUMMARY_SLUG_SUFFIX: ${{ inputs.suffix }}
+          SUMMARY_DRY: ${{ inputs.dry }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

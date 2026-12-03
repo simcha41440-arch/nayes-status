@@ -52,7 +52,6 @@
   $("nav-settings").innerHTML = icon("gear", 24);
   $("fab").onclick = () => openChannel("all");
   $("menu-btn").innerHTML = icon("dots", 24);
-  try { if (localStorage.getItem("nayes_profile")) $("menu-admin").hidden = false; } catch {}
   $("menu-btn").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
   document.addEventListener("click", () => $("menu").classList.remove("open"));
   $("menu-share").onclick = () => window.nayesTools && window.nayesTools.shareSite();

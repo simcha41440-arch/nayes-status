@@ -13,7 +13,6 @@
   const SPEEDS = { slow: "איטית", normal: "רגילה", fast: "מהירה" };
   const MUTABLE = { hot: "דחוף", ...Object.fromEntries(Object.entries(CATEGORIES).map(([k, c]) => [k, c.name])) };
 
-  function isOwner() { try { return Boolean(localStorage.getItem("nayes_profile")); } catch { return false; } }
   const account = () => (window.nayesUser && window.nayesUser.info()) || null;
 
   render();
@@ -34,7 +33,6 @@
       ${account()
         ? `${row({ ic: "chat", title: account().name || "מחובר", sub: account().email })}${row({ id: "logoutRow", ic: "back", title: "התנתקות" })}`
         : row({ ic: "chat", title: "לא מחובר", sub: "מתחברים עם Google בעמוד הראשי" })}
-      ${isOwner() ? `<div class="set-sec">ניהול</div>${row({ ic: "gear", title: "לוח הבקרה", sub: "מבזקים, פרסומות ופניות", href: "/admin" })}` : ""}
       <div class="set-sec">התראות</div>
       ${row({ id: "badge", ic: "badge", title: "סימון מבזקים חדשים", sub: "מספר על הלשונית בדפדפן ועל אייקון האפליקציה", toggle: true, checked: p.badge })}
       ${row({ id: "hotAlerts", ic: "bell", title: "התראה על מבזק דחוף", sub: "התראה קופצת כשמגיע מבזק דחוף, בזמן שהאתר פתוח", toggle: true, checked: p.hotAlerts })}

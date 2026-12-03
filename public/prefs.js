@@ -69,3 +69,15 @@ function setUnreadBadge(n) {
   badgeBaseImg.onload = draw;
   badgeBaseImg.src = "/icons/icon-192.png";
 }
+
+// בעל האתר בלבד: מכשיר שאושר כבעל האתר מקבל עוגייה מהשרת, ואז נטען ממנה תוסף התפריט.
+// לגולשים אחרים לא נטען, לא מוצג ולא קיים בקוד הציבורי שום דבר שקשור לניהול.
+(function () {
+  try {
+    var p = localStorage.getItem("nayes_profile");
+    if (!p) return;
+    fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "enter", profile: p }) })
+      .then(function (r) { if (r.ok) { var s = document.createElement("script"); s.src = "/owner.js"; document.head.appendChild(s); } })
+      .catch(function () {});
+  } catch (e) {}
+})();
