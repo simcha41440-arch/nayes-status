@@ -177,6 +177,8 @@
       const items = articles.filter((a) => a.city === myCity && Date.parse(a.published_at) > since);
       if (items.length) out.push({ key: "city", name: myCity, icon: "city", items });
     }
+    const sums = recent.filter((a) => /^summary-/.test(a.slug || ""));
+    if (sums.length) out.push({ key: "summary", name: "סיכומי היום", icon: "general", items: sums });
     const hot = recent.filter((a) => a.is_breaking);
     if (hot.length) out.push({ key: "hot", name: "דחוף", icon: "hot", items: hot, muted: muted.includes("hot") });
     for (const [key, c] of Object.entries(CATEGORIES)) {
@@ -402,14 +404,14 @@
   }
 
   // כיתוב בתחתית תמונה או סרטון, כמו בסטטוס: עד 3 שורות, ו"עוד" פותח את כל הטקסט.
-  function caption(titleHtml, summary, credit) {
-    return `<div class="s-caption" id="cap"><div class="cap-text" id="cap-text"><b>${titleHtml}</b>${summary ? ` ${esc(summary)}` : ""}</div>
+  function caption(titleHtml, summary, credit, body) {
+    return `<div class="s-caption" id="cap"><div class="cap-text" id="cap-text"><b>${titleHtml}</b>${summary ? ` ${esc(summary)}` : ""}</div>${body ? `<div class="cap-body">${esc(body).replace(/\n/g, "<br>")}</div>` : ""}
       <button class="cap-more" id="cap-more" hidden>עוד</button>${credit ? `<div class="cap-credit">${esc(credit)}</div>` : ""}</div>`;
   }
   function setupCaption() {
     const cap = $("cap"), txt = $("cap-text"), more = $("cap-more");
     if (!cap) return;
-    requestAnimationFrame(() => { if (txt.scrollHeight > txt.clientHeight + 2) more.hidden = false; });
+    requestAnimationFrame(() => { if (txt.scrollHeight > txt.clientHeight + 2 || cap.querySelector(".cap-body")) more.hidden = false; });
     const toggle = (e) => {
       e.stopPropagation();
       const open = cap.classList.toggle("open");
@@ -516,20 +518,21 @@
       `${esc(timeLabel(a.published_at))} · ${esc(cat.name)}`,
     );
 
+    const sumBody = /^summary-/.test(a.slug || "") ? a.body : "";
     const title = esc(a.title);
     const hotTag = a.is_breaking ? `<span class="hot-pill">${icon("hot", 15, 2)} דחוף</span>` : "";
     const yt = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11}(\?playlist=[A-Za-z0-9_,-]+)?|videoseries\?list=[A-Za-z0-9_-]+)$/.test(a.video_url || "");
     document.getElementById("stage").classList.toggle("has-yt", yt);
     $("s-media").innerHTML = yt
       ? `<div class="s-img s-yt"><iframe id="s-yt" src="${esc(a.video_url)}${a.video_url.includes("?") ? "&" : "?"}rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-         ${caption(title, a.summary, a.image_credit)}`
+         ${caption(title, a.summary, a.image_credit, sumBody)}`
       : a.video_url
       ? `<div class="s-img"><video id="s-video" src="${esc(a.video_url)}" ${a.image_url ? `poster="${esc(a.image_url)}"` : ""} playsinline muted preload="auto"></video></div>
          ${a.video_sound ? `<button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>` : ""}
-         ${caption(title, a.summary, a.image_credit)}`
+         ${caption(title, a.summary, a.image_credit, sumBody)}`
       : a.image_url
       ? `<div class="s-img"><img src="${esc(a.image_url)}" alt=""></div>
-         ${caption(title, a.summary, a.image_credit)}`
+         ${caption(title, a.summary, a.image_credit, sumBody)}`
       : `<div class="s-text fade">${hotTag}<h2>${title}</h2>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}
          ${a.impact ? `<p class="tip">מה זה אומר עליך? ${esc(a.impact)}</p>` : ""}</div>`;
     setupVideo(a);

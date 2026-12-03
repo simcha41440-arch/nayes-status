@@ -556,3 +556,6 @@ img.emo.fly { width: 48px; height: 48px; }
 .s-caption .ad-link, .s-text .ad-link { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; direction: ltr; text-decoration: underline; opacity: .95; }
 html.pre-login body > *:not(.login-wall) { visibility: hidden; }
 html.pre-login .login-wall { visibility: visible; }
+
+.cap-body { display: none; text-align: right; font-size: 16px; line-height: 1.7; margin-top: 10px; white-space: normal; }
+.s-caption.open .cap-body { display: block; }
