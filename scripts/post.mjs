@@ -59,6 +59,22 @@ if (POST_YOUTUBE) media.image_credit = POST_CREDIT || "וידאו: יוטיוב"
 if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
   // לא נמצאה תמונה מתאימה: המבזק עולה בלי תמונה ולא נעצר
   try { Object.assign(media, await commons(process.env.POST_IMAGE)); } catch (e) { console.log("בלי תמונה:", e.message); }
+  // אין תמונה ספציפית: תמונה כללית מתאימה לנושא, כדי שלכל מבזק תהיה תמונה
+  if (!media.image_url && !media.video_url) {
+    const FB = {
+      politics: ["Knesset building Jerusalem", "an Israeli parliament building"],
+      world: ["Earth globe world map", "a world map or globe"],
+      economy: ["Israeli shekel banknotes", "Israeli money or a financial scene"],
+      torah: ["Torah scroll synagogue", "a Torah scroll or Jewish books"],
+      community: ["Jerusalem Old City panorama", "a view of Jerusalem"],
+      weather: ["Israel winter rain clouds", "rain or clouds in Israel"],
+      local: ["Israel city skyline", "a city in Israel"],
+      general: ["Israel flag", "the Israeli flag"],
+    };
+    for (const [q, want] of [FB[POST_CATEGORY] || FB.general, FB.general]) {
+      try { Object.assign(media, await commons(`commons:${q}||${want}`)); break; } catch (e) { console.log("גיבוי נכשל:", e.message); }
+    }
+  }
 }
 if (!POST_TITLE || !POST_SUMMARY) throw new Error("חסרים כותרת או טקסט");
 // כלל: כל מבזק עולה עם תמונה או סרטון. בלי מדיה — לא מפרסמים (אפשר לעקוף עם ALLOW_TEXT=1)
