@@ -38,7 +38,7 @@ async function loadUsed() {
   usedCredits = new Set((data || []).map((r) => r.image_credit));
   return usedCredits;
 }
-const PEOPLE_RE = /\b(portrait|man|men|woman|women|girl|girls|boy|boys|child|children|kid|kids|baby|people|person|persons|worker|workers|tailor|crowd|selfie|face|rabbi|soldier|soldiers|player|audience|group|family|couple|student|students|crew|staff|portrait)\b/i;
+const PEOPLE_RE = /\b(portrait|man|men|woman|women|girl|girls|boy|boys|child|children|kid|kids|baby|people|person|persons|cat|cats|kitten|dog|dogs|pet|animal|animals|bird|worker|workers|tailor|crowd|selfie|face|rabbi|soldier|soldiers|player|audience|group|family|couple|student|students|crew|staff|portrait)\b/i;
 async function commons(spec, anyYear = process.env.POST_HISTORIC === "1", allowDup = false) {
   const [q, must = "", want = ""] = spec.slice(8).split("|").map((x) => x.trim());
   const UA = { "User-Agent": "NayesStatus/1.0 (news site; contact via site)" };
