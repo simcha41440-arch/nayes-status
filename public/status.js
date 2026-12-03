@@ -352,7 +352,7 @@
     let k = 0;
     news.forEach((a, i) => {
       seq.push({ type: "news", a });
-      if (pool.length && (i + 1) % 4 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
+      if (pool.length && (i + 1) % 10 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
     });
     if (ads.length) seq.push({ type: "ad", ad: ads[0] });
     let start = 0;
