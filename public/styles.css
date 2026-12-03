@@ -681,3 +681,10 @@ html.pre-login .login-wall { visibility: visible; }
 .stage.lt .s-head .ico:hover { background: rgba(0,0,0,.08); }
 .stage.lt .bars i { background: rgba(0,0,0,.28); }
 .stage.lt .bars i b { background: #111; }
+
+/* התמונה והסרטון תמיד נכנסים במלואם בפרופורציה נכונה (גם במסך המורחב) */
+.s-img img, .s-img video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.s-img .vwait-img, .s-img .vretry { }
+/* לחיצה אחת על התמונה או הסרטון פותחת תצוגה מוגדלת; רק קצה צר בכל צד מעביר בין סטטוסים */
+.tap.prev, .tap.next { width: 12%; }
+.viewer.wide .tap.prev, .viewer.wide .tap.next { width: 8%; }

@@ -38,6 +38,7 @@ async function loadUsed() {
   usedCredits = new Set((data || []).map((r) => r.image_credit));
   return usedCredits;
 }
+const PEOPLE_RE = /\b(portrait|man|men|woman|women|girl|girls|boy|boys|child|children|kid|kids|baby|people|person|persons|worker|workers|tailor|crowd|selfie|face|rabbi|soldier|soldiers|player|audience|group|family|couple|student|students|crew|staff|portrait)\b/i;
 async function commons(spec, anyYear = process.env.POST_HISTORIC === "1", allowDup = false) {
   const [q, must = "", want = ""] = spec.slice(8).split("|").map((x) => x.trim());
   const UA = { "User-Agent": "NayesStatus/1.0 (news site; contact via site)" };
@@ -49,6 +50,8 @@ async function commons(spec, anyYear = process.env.POST_HISTORIC === "1", allowD
     if (!/^(CC BY|CC0|Public domain|PD)/i.test(license) || /NC|ND/.test(license)) continue;
     const text = `${p.title} ${strip(meta.ImageDescription?.value || "")}`.toLowerCase();
     if (must && !text.includes(must.toLowerCase())) continue;
+    // בלי תמונות של אנשים אקראיים/לא מזוהים כאיור: נפסלות תמונות עם אנשים, אלא אם המבזק עוסק בדמות מוכרת (want מתחיל ב"דמות")
+    if (!/^דמות/.test(want) && PEOPLE_RE.test(text)) { console.log(`דולגה (אדם בתמונה): ${p.title}`); continue; }
     if (!anyYear && photoYear(meta) < MIN_YEAR) { console.log(`דולגה (ישנה או בלי תאריך צילום): ${p.title}`); continue; }
     const credit = `צילום ארכיון: ${strip(meta.Artist?.value || "").slice(0, 60) || "ויקישיתוף"} / ויקישיתוף (${license})`;
     if (!allowDup && (await loadUsed()).has(credit)) { console.log(`דולגה (כבר הופיעה): ${p.title}`); continue; }
