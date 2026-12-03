@@ -394,3 +394,48 @@ headline: הכותרת הראשית של השער, מילה במילה כפי ש
   if (result.refused) return { approved: false, reason: "הבדיקה נכשלה", headline: "" };
   return result;
 }
+
+// ---------- סיכום יומי: עדכון אחרון של היום, תמציתי, לפי נושאים ----------
+const SUMMARY_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    summary: { type: "string" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { heading: { type: "string" }, bullets: { type: "array", items: { type: "string" } } },
+        required: ["heading", "bullets"],
+        additionalProperties: false,
+      },
+    },
+    lead_index: { type: "integer" },
+  },
+  required: ["title", "summary", "sections", "lead_index"],
+  additionalProperties: false,
+};
+
+/**
+ * items: [{ i, category, title, summary, media }] — המבזקים של היום.
+ * מחזיר סיכום תמציתי לפי נושאים, ו-lead_index: איזה מבזק (מתוך אלה עם media) מתאים ביותר לתמונה/סרטון של הסיכום.
+ */
+export async function summarizeDay(items) {
+  const list = items
+    .map((a) => `[${a.i}] (${CATEGORIES[a.category] || a.category})${a.media ? " [media]" : ""} ${a.title}: ${a.summary || ""}`)
+    .join("\n");
+  const content = `אלה המבזקים שפורסמו היום. כתוב מהם עדכון מסכם אחד, אחרון להיום, תמציתי וקונקרטי.
+
+כללים:
+- רק עובדות שמופיעות ברשימה. אל תוסיף מידע, אל תנחש, אל תמציא.
+- סעיפים לפי נושאים, רק אלה שיש להם חומר: "מדיני", "ביטחוני", "עולם", "כלכלה", "קהילה ועולם התורה", "שירים חדשים".
+- בכל סעיף 1 עד 3 נקודות, כל נקודה משפט אחד קצר: מה קרה, מי, כמה.
+- בלי פלילים, בלי רכילות, בלי תוכן שלא מתאים לאתר.
+- כותרת (title): מתחילה ב"סיכום היום", קצרה.
+- summary: שורה אחת שמציגה את הכותרות המרכזיות של היום.
+- lead_index: מספר המבזק (מהרשימה, ורק מבין אלה שמסומנים [media]) שהתמונה או הסרטון שלו מייצגים הכי טוב את היום. עדיפות לנושא מדיני, ביטחוני או עולם.
+
+המבזקים:
+${list}`;
+  return askJson({ system: EDITOR_SYSTEM, content, schema: SUMMARY_SCHEMA, maxTokens: 4000 });
+}

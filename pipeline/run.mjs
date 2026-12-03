@@ -17,6 +17,7 @@ import { writeArticle, prefilter, rephraseWithout, checkFrontPage } from "../api
 import { fetchImage, checkAndStore } from "../api/_lib/media.js";
 import { checkFrames } from "../api/_lib/ai.js";
 import { readTelegram } from "../api/_lib/telegram.js";
+import { dailySummary } from "./summary.mjs";
 import { db as storageDb } from "../api/_lib/db.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -433,6 +434,7 @@ async function main() {
     return;
   }
   await frontPages(hm).catch((err) => console.log("שערי עיתונים:", err.message));
+  await dailySummary({ hm, dry: DRY, insert: (r) => W().insert(r) }).catch((err) => console.log("סיכום יומי:", err.message));
 
   const sources = await loadSources();
   if (!sources.length) {
