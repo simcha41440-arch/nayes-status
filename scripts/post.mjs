@@ -26,7 +26,10 @@ async function youtube(input) {
 
 // תמונה מוויקישיתוף (רק ברישיון חופשי): POST_IMAGE="commons:חיפוש|מילת חובה|מה צריך להיראות"
 const strip = (x = "") => x.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-async function commons(spec) {
+// תמונות חדשניות בלבד: צולמו בשש השנים האחרונות. תמונה היסטורית רק כשהידיעה עצמה היסטורית (POST_HISTORIC=1)
+const MIN_YEAR = new Date().getFullYear() - 6;
+const photoYear = (meta) => { const m = /(19|20)\d{2}/.exec(strip(meta.DateTimeOriginal?.value || meta.DateTime?.value || "")); return m ? Number(m[0]) : 0; };
+async function commons(spec, anyYear = process.env.POST_HISTORIC === "1") {
   const [q, must = "", want = ""] = spec.slice(8).split("|").map((x) => x.trim());
   const UA = { "User-Agent": "NayesStatus/1.0 (news site; contact via site)" };
   const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=1080`, { headers: UA });
@@ -37,6 +40,7 @@ async function commons(spec) {
     if (!/^(CC BY|CC0|Public domain|PD)/i.test(license) || /NC|ND/.test(license)) continue;
     const text = `${p.title} ${strip(meta.ImageDescription?.value || "")}`.toLowerCase();
     if (must && !text.includes(must.toLowerCase())) continue;
+    if (!anyYear && photoYear(meta) < MIN_YEAR) { console.log(`דולגה (ישנה או בלי תאריך צילום): ${p.title}`); continue; }
     const img = await fetch(info.thumburl || info.url, { headers: UA }); if (!img.ok) continue;
     const stored = await checkAndStore({ buffer: Buffer.from(await img.arrayBuffer()), type: (img.headers.get("content-type") || "image/jpeg").split(";")[0] }, want);
     if (!stored.approved) { console.log(`נפסלה: ${p.title} (${stored.reason})`); continue; }
@@ -71,8 +75,12 @@ if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
       local: ["Israel city skyline", "a city in Israel"],
       general: ["Israel flag", "the Israeli flag"],
     };
-    for (const [q, want] of [FB[POST_CATEGORY] || FB.general, FB.general]) {
-      try { Object.assign(media, await commons(`commons:${q}||${want}`)); break; } catch (e) { console.log("גיבוי נכשל:", e.message); }
+    // קודם תמונה חדשנית; רק אם אין בכלל — תמונה כללית מכל שנה, כדי שלמבזק תהיה מדיה
+    for (const any of [false, true]) {
+      for (const [q, want] of [FB[POST_CATEGORY] || FB.general, FB.general]) {
+        try { Object.assign(media, await commons(`commons:${q}||${want}`, any)); break; } catch (e) { console.log("גיבוי נכשל:", e.message); }
+      }
+      if (media.image_url) break;
     }
   }
 }

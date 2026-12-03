@@ -12,6 +12,7 @@ on:
       youtube: { description: "קישור לסרטון ביוטיוב (מוטמע)", required: false, default: "" }
       credit: { description: "קרדיט לסרטון", required: false, default: "" }
       image: { description: "תמונה: commons:חיפוש|מילת חובה|תיאור", required: false, default: "" }
+      historic: { description: "ידיעה היסטורית: מותר צילום ישן (1)", required: false, default: "" }
       at: { description: "זמן הפרסום (ISO), ריק = עכשיו", required: false, default: "" }
 jobs:
   post:
@@ -36,4 +37,5 @@ jobs:
           POST_CREDIT: ${{ inputs.credit }}
           POST_IMAGE: ${{ inputs.image }}
           POST_AT: ${{ inputs.at }}
+          POST_HISTORIC: ${{ inputs.historic }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
