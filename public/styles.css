@@ -657,3 +657,5 @@ html.pre-login .login-wall { visibility: visible; }
 .lb-card .lb-bar { position: static; transform: none; align-self: center; margin: 10px 0 12px; background: rgba(255,255,255,.08); }
 .lb-card.full .lb-title { cursor: default; }
 @media (max-width: 600px) { .lb-card { width: 96vw; height: 76vh; border-radius: 14px; } }
+
+.vretry{position:absolute;inset:auto 12px 12px 12px;z-index:5;padding:10px 12px;border:0;border-radius:10px;background:rgba(0,0,0,.72);color:#fff;font:inherit;font-size:14px;line-height:1.35;cursor:pointer}

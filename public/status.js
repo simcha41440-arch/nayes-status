@@ -463,7 +463,12 @@
     // הסרטון לא נטען (חסימת סינון/רשת): מציגים את תמונת הסרטון במקומו, במקום תיבה שבורה
     v.onerror = () => {
       const box = v.parentElement;
-      if (box && a.image_url) { box.innerHTML = `<img src="${esc(a.image_url)}" alt="">`; const sb = $("sound-btn"); if (sb) sb.remove(); }
+      if (box && a.image_url) {
+        box.innerHTML = `<img src="${esc(a.image_url)}" alt=""><button class="vretry" type="button">הסרטון עדיין לא נפתח (ייתכן שנבדק בסינון). לחץ כאן לנסות שוב עם קול</button>`;
+        const sb = $("sound-btn"); if (sb) sb.remove();
+        const rb = box.querySelector(".vretry");
+        if (rb) rb.onclick = (e) => { e.stopPropagation(); show(viewer.idx); };
+      }
     };
     v.addEventListener("error", v.onerror, { once: true });
     // הסרטון נחסם בשקט (סינון) ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה במקומו
@@ -473,7 +478,7 @@
     let tries = 0;
     const overlay = () => {
       if (!waitBox || waitBox.querySelector(".vwait")) return;
-      waitBox.insertAdjacentHTML("beforeend", `${a.image_url ? `<img class="vwait-img" src="${esc(a.image_url)}" alt="">` : ""}<div class="vwait" role="status">הסרטון בבדיקה או בטעינה, ייפתח בעוד רגע…</div>`);
+      waitBox.insertAdjacentHTML("beforeend", `${a.image_url ? `<img class="vwait-img" src="${esc(a.image_url)}" alt="">` : ""}<div class="vwait" role="status">הסרטון בבדיקה או בטעינה (בסינון זה יכול לקחת עד דקה), ייפתח עם קול בעוד רגע…</div>`);
     };
     const clearWait = () => waitBox && waitBox.querySelectorAll(".vwait, .vwait-img").forEach((x) => x.remove());
     v.addEventListener("canplay", clearWait);
@@ -482,7 +487,7 @@
       if ($("s-video") !== v || !v.isConnected) return;
       if (!stalled()) return;
       overlay();
-      if (++tries > 4) return v.onerror();
+      if (++tries > 10) return v.onerror();
       v.play().catch(() => {});
       setTimeout(watch, 8000);
     };
