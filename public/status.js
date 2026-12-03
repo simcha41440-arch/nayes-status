@@ -405,7 +405,6 @@
     const item = viewer.seq[i];
     viewer.curAd = null;
     item.type === "news" ? renderNews(item.a) : renderAd(item.ad);
-    preloadAhead(i);
     viewer.start = performance.now();
     cancelAnimationFrame(viewer.raf);
     viewer.raf = requestAnimationFrame(tick);
@@ -483,9 +482,9 @@
       if ($("s-video") !== v || !v.isConnected) return;
       if (!stalled()) return;
       overlay();
-      if (++tries > 12) return v.onerror();
-      v.load(); v.play().catch(() => {});
-      setTimeout(watch, 6000);
+      if (++tries > 4) return v.onerror();
+      v.play().catch(() => {});
+      setTimeout(watch, 8000);
     };
     setTimeout(watch, 3500);
     const srcEl = v;

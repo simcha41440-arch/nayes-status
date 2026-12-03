@@ -95,29 +95,45 @@ function hebrewDate(d = new Date()) {
 
 let DEMO_MODE = false;
 
+const IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 async function getJson(path) {
-  const r = await fetch(path);
+  const r = await fetch(path, { headers: { accept: "application/json" } });
   if (!r.ok) throw new Error(r.status);
+  const ct = r.headers.get("content-type") || "";
+  if (!ct.includes("json")) throw new Error("not json"); // למשל עמוד אימות/חסימה במקום תשובה
   return r.json();
+}
+// כמה ניסיונות, ואם נכשלו: התשובה האחרונה שנשמרה. מצב דוגמה רק בפיתוח מקומי, לא אצל גולשים.
+async function getJsonSafe(path) {
+  const key = "nayes_c_" + path;
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const j = await getJson(path);
+      try { localStorage.setItem(key, JSON.stringify(j).slice(0, 400000)); } catch {}
+      return j;
+    } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+  }
+  try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c) return c; } catch {}
+  throw lastErr;
 }
 
 async function api(params = {}) {
   const qs = new URLSearchParams(params).toString();
   try {
-    return await getJson(`/api/articles${qs ? "?" + qs : ""}`);
+    return await getJsonSafe(`/api/articles${qs ? "?" + qs : ""}`);
   } catch {
-    // אין שרת מחובר עדיין: מציגים מבזקים לדוגמה כדי לראות את העיצוב.
-    DEMO_MODE = true;
-    return demoQuery(params);
+    if (IS_LOCAL) { DEMO_MODE = true; return demoQuery(params); }
+    return { articles: [] };
   }
 }
 
 async function loadAds() {
   try {
-    return (await getJson("/api/ads")).ads || [];
+    return (await getJsonSafe("/api/ads")).ads || [];
   } catch {
-    DEMO_MODE = true;
-    return DEMO_ADS;
+    if (IS_LOCAL) { DEMO_MODE = true; return DEMO_ADS; }
+    return [];
   }
 }
 
