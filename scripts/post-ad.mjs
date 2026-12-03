@@ -1,6 +1,7 @@
 // העלאת פרסומת וידאו: node scripts/post-ad.mjs <קובץ mp4>   (הנתונים ממשתני סביבה AD_*)
 // הסרטון נשמר באחסון של האתר (/media/...), והמודעה נרשמת בטבלת ads (שדה image_url מחזיק את נתיב הסרטון).
 import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import crypto from "node:crypto";
 import { db } from "../api/_lib/db.js";
 
@@ -13,9 +14,22 @@ const name = `ad-${Date.now().toString(36)}-${crypto.randomBytes(5).toString("he
 const { error: e1 } = await db().storage.from("media").upload(name, await readFile(file), { contentType: "video/mp4" });
 if (e1) throw e1;
 
+// תמונת המודעה (poster): אותו שם עם סיומת jpg, מוצגת אם הסרטון לא נטען
+const posterFile = file.replace(/\.mp4$/i, "").replace(/negina-ad$/, "poster") + ".jpg";
+const posterPath = existsSync(`${file.replace(/[^/]+$/, "")}poster.jpg`) ? `${file.replace(/[^/]+$/, "")}poster.jpg` : null;
+if (posterPath) {
+  const { error: ep } = await db().storage.from("media").upload(name.replace(/\.mp4$/, ".jpg"), await readFile(posterPath), { contentType: "image/jpeg" });
+  if (ep) throw ep;
+}
+
 const { data, error } = await db().from("ads").insert({
   advertiser: AD_ADVERTISER, title: AD_TITLE, text: AD_TEXT || null, cta: AD_CTA || null, link: AD_LINK || null,
   image_url: `/media/${name}`, placement: "feed", color: AD_COLOR || null, active: true,
 }).select("id").single();
 if (error) throw error;
+// מודעה חדשה של אותו מפרסם מחליפה את הקודמת
+if (process.env.AD_REPLACE === "true") {
+  const { error: de } = await db().from("ads").delete().eq("advertiser", AD_ADVERTISER).neq("id", data.id);
+  if (de) throw de;
+}
 console.log(`פורסמה מודעה: ${data.id} → /media/${name}`);

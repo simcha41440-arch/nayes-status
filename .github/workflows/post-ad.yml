@@ -8,6 +8,7 @@ on:
       cta: { required: false, default: "למידע נוסף" }
       link: { required: false, default: "" }
       color: { required: false, default: "" }
+      replace: { description: "להחליף מודעות קודמות של אותו מפרסם", required: false, default: "true" }
 jobs:
   post:
     runs-on: ubuntu-24.04
@@ -28,3 +29,4 @@ jobs:
           AD_CTA: ${{ inputs.cta }}
           AD_LINK: ${{ inputs.link }}
           AD_COLOR: ${{ inputs.color }}
+          AD_REPLACE: ${{ inputs.replace }}

@@ -340,13 +340,15 @@
     const ch = channels().find((c) => c.key === chKey) || channels()[0];
     const news = [...ch.items].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at));
     // פרסומות: רק כסטטוס ממומן בין הסטטוסים, בדיוק כמו בסטטוס של וואטסאפ
-    const pool = ads;
+    // המודעה החדשה ביותר היא תמיד האחרונה בתור (כמו סטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
+    const pool = ads.slice(1);
     const seq = [];
     let k = 0;
     news.forEach((a, i) => {
       seq.push({ type: "news", a });
       if (pool.length && (i + 1) % 4 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
     });
+    if (ads.length) seq.push({ type: "ad", ad: ads[0] });
     let start = slug ? seq.findIndex((s) => s.a && s.a.slug === slug) : seq.findIndex((s) => s.a && !seen.has(sk(s.a)));
     openSeq(seq, Math.max(0, start));
   }
@@ -610,15 +612,27 @@
       "spon-tag",
     );
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(ad.image_url || "");
+    const poster = isVideo ? ad.image_url.replace(/\.(mp4|webm)(\?.*)?$/i, ".jpg") : "";
+    const host = (() => { try { return new URL(ad.link).host.replace(/^www\./, ""); } catch { return ""; } })();
+    const cap = `<div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}${host ? `<span class="ad-link">${esc(host)} ↗</span>` : ""}</div>`;
+    viewer.curAd = ad;
     $("s-media").innerHTML = isVideo
-      ? `<div class="s-img"><video id="s-video" src="${esc(ad.image_url)}" playsinline muted preload="auto"></video></div>
+      ? `<div class="s-img"><video id="s-video" src="${esc(ad.image_url)}" poster="${esc(poster)}" playsinline muted preload="auto"></video></div>
          <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
-         <div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</div>`
+         <div class="ad-tap" id="ad-tap"></div>${cap}`
       : ad.image_url
-      ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div>
-         <div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</div>`
-      : `<div class="s-text fade"><h2>${esc(ad.title)}</h2>${ad.text ? `<p>${esc(ad.text)}</p>` : ""}</div>`;
-    if (isVideo) setupVideo({ video_sound: true }); // מודעת וידאו: מתנגנת עם הקול שלה (נפתחת בלחיצה של הקורא)
+      ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div><div class="ad-tap" id="ad-tap"></div>${cap}`
+      : `<div class="s-text fade"><h2>${esc(ad.title)}</h2>${ad.text ? `<p>${esc(ad.text)}</p>` : ""}${host ? `<p class="ad-link">${esc(host)} ↗</p>` : ""}</div><div class="ad-tap" id="ad-tap"></div>`;
+    if (isVideo) {
+      setupVideo({ video_sound: true }); // מודעת וידאו: מתנגנת עם הקול שלה (נפתחת בלחיצה של הקורא)
+      // אם הסרטון לא נטען (חסימה, רשת): מציגים את התמונה של המודעה במקום תיבה שבורה
+      const v = $("s-video");
+      v.addEventListener("error", () => {
+        const box = v.parentElement; const sb = $("sound-btn"); if (sb) sb.remove();
+        box.innerHTML = `<img src="${esc(poster)}" alt="">`;
+        viewer.dur = 7000 * speedFactor();
+      });
+    }
     $("s-foot").innerHTML = `<a class="cta" id="cta" href="${adHref(ad)}" ${DEMO_MODE ? "" : 'target="_blank" rel="noopener sponsored"'}>${esc(ad.cta || "למידע נוסף")}</a>`;
     $("panel").innerHTML = "";
     $("cta").addEventListener("click", (e) => { e.stopPropagation(); if (DEMO_MODE) closeViewer(); });
@@ -672,7 +686,8 @@
     if (dy > 90 && Math.abs(dx) < 80) return closeViewer();
     if (dy < -70 && Math.abs(dx) < 80) return openPanel();
     if (Math.abs(dx) > 60) return show(viewer.idx + (dx > 0 ? 1 : -1));
-    if (e.target.closest("#tap-prev")) show(viewer.idx - 1);
+    if (e.target.closest("#ad-tap") && viewer.curAd) { window.open(adHref(viewer.curAd), "_blank", "noopener"); return; }
+        if (e.target.closest("#tap-prev")) show(viewer.idx - 1);
     else if (e.target.closest("#tap-next")) show(viewer.idx + 1);
   });
   stage.addEventListener("pointercancel", () => { clearTimeout(holdTimer); downAt = 0; if (held) setPaused(false); });
