@@ -546,82 +546,17 @@
     const v = $("s-video");
     if (!v) return;
     viewer.dur = 15000;
-    // הסרטון לא נטען (חסימת סינון/רשת): מציגים את תמונת הסרטון במקומו, במקום תיבה שבורה
-    let attempts = 0, recovered = false;
-    const fallback = () => {
+    // כמו בהתחלה: הסרטון לא נטען (חסימת סינון/רשת) — מציגים מיד את תמונת הסרטון (נעה) במקומו, בלי תיבה שבורה
+    let shown = false;
+    const showImage = () => {
+      if (shown) return; shown = true;
       const box = v.parentElement;
-      if (box && a.image_url) {
-        box.innerHTML = `<img src="${esc(a.image_url)}" alt=""><button class="vretry" type="button" aria-label="ניגון">${icon("play", 30)}</button>`;
-        const sb = $("sound-btn"); if (sb) sb.remove();
-        const rb = box.querySelector(".vretry");
-        if (rb) rb.onclick = (e) => { e.stopPropagation(); show(viewer.idx); };
-      }
+      if (box && a.image_url) { box.innerHTML = `<img src="${esc(a.image_url)}" alt="">`; const sb = $("sound-btn"); if (sb) sb.remove(); }
     };
-    // הסרטון נכשל בטעינה (למשל סינון שעוצר אותו): לא מוותרים ולא עוברים לתמונה נעה בלי קול, אלא מנסים שוב ושוב עד שייפתח
-    // הורדה שלמה של הקובץ (בלי בקשות חלקיות, שסינון חוסם) והפעלה ממנו: כך הסרטון נפתח עם קול
-    let blobTried = false;
-    const viaBlob = async () => {
-      if (blobTried || !a.video_url || /^https?:/.test(a.video_url)) return;
-      blobTried = true;
-      try {
-        const r = await fetch(a.video_url, { cache: "no-store" });
-        if (!r.ok) throw new Error(r.status);
-        const bl = await r.blob();
-        if ($("s-video") !== v || !v.isConnected) return;
-        v.src = URL.createObjectURL(new Blob([bl], { type: "video/mp4" }));
-        v.load();
-        recovered = true;
-        play();
-      } catch {}
-    };
-    // לא נטען (למשל סינון שלא מתיר סרטון עם שמע): מנסים גרסה בלי שמע של אותו סרטון, שתתנגן בשקט
-    let silentTried = false, loadedOk = false;
-    v.addEventListener("loadeddata", () => { loadedOk = true; });
-    const silentUrl = /^\/media\/[\w-]+\.mp4$/.test(a.video_url || "") ? a.video_url.replace(/\.mp4$/, "s.mp4") : "";
-    v.onerror = () => {
-      if (silentUrl && !silentTried) {
-        silentTried = true; recovered = true;
-        v.muted = true; v.src = silentUrl; v.load();
-        v.addEventListener("loadeddata", () => { const sb = $("sound-btn"); if (sb) sb.remove(); }, { once: true });
-        v.play().catch(() => {});
-        return;
-      }
-      if (silentTried) {
-        // גם הגרסה בלי שמע לא נטענה: ניסיון אחרון (הורדה שלמה), ואם לא — מציגים מיד את התמונה הנעה של הסרטון במקום תיבה אפורה
-        viaBlob();
-        setTimeout(() => { if (!loadedOk && v.isConnected && $("s-video") === v) fallback(); }, 3000);
-        return;
-      }
-      viaBlob();
-      if (++attempts > 25) return fallback();
-      setTimeout(() => {
-        if ($("s-video") !== v || !v.isConnected || recovered) return;
-        const u = a.video_url;
-        v.src = u + (u.includes("?") ? "&" : "?") + "r=" + attempts;
-        v.load();
-        v.play().catch(() => {});
-      }, Math.min(3000 * attempts, 15000));
-    };
-    v.addEventListener("loadeddata", () => { if (attempts > 0 && !recovered) { recovered = true; play(); } });
-    // הסרטון נחסם בשקט (סינון) ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה במקומו
-    // הסרטון מתעכב (למשל בדיקת סינון שאורכת עד דקה): מציגים תמונה נעה עם הודעה, ומנסים שוב עד שייפתח
-    const waitBox = v.parentElement;
-    const stalled = () => v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended;
-    let tries = 0;
-    const overlay = () => {}; // בלי הודעה ובלי תמונה נעה: ממתינים בשקט עד שהסרטון נפתח
-    const clearWait = () => waitBox && waitBox.querySelectorAll(".vwait, .vwait-img").forEach((x) => x.remove());
-    v.addEventListener("canplay", clearWait);
-    v.addEventListener("playing", clearWait);
-    const watch = () => {
-      if ($("s-video") !== v || !v.isConnected) return;
-      if (!stalled()) return;
-      overlay();
-      if (tries === 2) viaBlob();
-      if (++tries > 10) return;
-      v.play().catch(() => {});
-      setTimeout(watch, 8000);
-    };
-    setTimeout(watch, 3500);
+    v.onerror = showImage;
+    v.addEventListener("error", showImage, { once: true });
+    // נחסם בשקט ולא מתחיל להתנגן: אחרי 4 שניות מציגים את התמונה הנעה
+    setTimeout(() => { const cur = $("s-video"); if (cur === v && v.isConnected && v.readyState < 3 && v.currentTime === 0 && !v.ended) showImage(); }, 4000);
     const srcEl = v;
     v.onloadedmetadata = () => {
       if (isFinite(v.duration) && v.duration > 0) viewer.dur = Math.min(v.duration, 60) * 1000;
