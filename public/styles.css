@@ -663,7 +663,15 @@ html.pre-login .login-wall { visibility: visible; }
 /* הרחבה למסך מלא: אותו עיצוב ואותם כפתורים, רק מתפרס על כל המסך */
 .viewer.wide { gap: 0; }
 .viewer.wide .stage { max-width: 100vw; width: 100vw; height: 100dvh; border-radius: 0; }
-.viewer.wide .nav-arrow, .viewer.wide .v-side { display: none; }
+.viewer.wide .v-side { display: none; }
+/* במסך המורחב: חיצי מעבר בין הסטטוסים בשולי המסך, מעל הסטטוס */
+.viewer.wide .nav-arrow { display: grid; position: absolute; top: 50%; transform: translateY(-50%); z-index: 8; width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; place-items: center; }
+.viewer.wide .nav-arrow:hover { background: rgba(0,0,0,.7); }
+.viewer.wide #arr-prev { right: 14px; }
+.viewer.wide #arr-next { left: 14px; }
+.viewer.wide .tap.prev, .viewer.wide .tap.next { width: 14%; }
+@media (max-width: 699px) { .viewer.wide .nav-arrow { display: none; } }
+
 
 /* תמונה בהירה למעלה: כיתוב ואייקונים שחורים (עם הילה בהירה דקה) */
 .stage.lt .s-head, .stage.lt .s-head .ico { color: #111; }
