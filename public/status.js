@@ -384,9 +384,9 @@
   }
 
   // מצב בדיקה: כתובת עם ?debug=1 (נשמר במכשיר) מציג מעל הסטטוס מה קורה עם הסרטון והתמונה
-  if (/[?&]debug=1/.test(location.search)) { try { localStorage.setItem("nayes_debug", "1"); } catch {} }
-  if (/[?&]debug=0/.test(location.search)) { try { localStorage.removeItem("nayes_debug"); } catch {} }
-  let dbgOn = false; try { dbgOn = localStorage.getItem("nayes_debug") === "1"; } catch {}
+  // כבוי כברירת מחדל ולא נשמר: מנקים כל מצב בדיקה ישן, ומציגים רק כשיש ?debug=1 בכתובת הנוכחית
+  try { localStorage.removeItem("nayes_debug"); } catch {}
+  const dbgOn = /[?&]debug=1/.test(location.search);
   if (dbgOn) {
     const probe = {};
     const test = (u) => {
