@@ -554,3 +554,5 @@ img.emo.fly { width: 48px; height: 48px; }
 /* מודעה: לחיצה על אמצע המסך פותחת את הקישור, והקישור מוצג מתחת לכותרת */
 .ad-tap { position: absolute; left: 22%; right: 22%; top: 64px; bottom: 110px; z-index: 6; cursor: pointer; }
 .s-caption .ad-link, .s-text .ad-link { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; direction: ltr; text-decoration: underline; opacity: .95; }
+html.pre-login body > *:not(.login-wall) { visibility: hidden; }
+html.pre-login .login-wall { visibility: visible; }

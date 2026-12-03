@@ -1,5 +1,11 @@
 // העדפות הקורא (נשמרות רק בדפדפן שלו) והחלה מיידית של ערכת נושא וגודל טקסט.
 
+// לפני שיודעים אם הקורא מחובר: לא מציגים כלום מהאתר (בלי הבהוב של התוכן לפני מסך הכניסה).
+// user.js מסיר את זה ברגע שהכניסה אושרה (או שמציג את מסך הכניסה).
+try {
+  if (!localStorage.getItem("nayes_user") && /^\/(index|settings|send)?$/.test(location.pathname)) document.documentElement.classList.add("pre-login");
+} catch (e) {}
+
 const PREFS_DEFAULT = { theme: "dark", font: "m", speed: "normal", badge: true, hotAlerts: false, muted: [], city: "ירושלים", pinned: [], order: [] };
 
 function getPrefs() {

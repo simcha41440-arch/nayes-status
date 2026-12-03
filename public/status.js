@@ -147,7 +147,7 @@
   }
   window.nayesStatus = {
     openList: (list, slug) => {
-      const seq = [...list].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at)).map((a) => ({ type: "news", a }));
+      const seq = [...list].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)).map((a) => ({ type: "news", a }));
       openSeq(seq, Math.max(0, slug ? seq.findIndex((s) => s.a.slug === slug) : 0));
     },
     openChannel: (key) => openChannel(key),
@@ -338,18 +338,18 @@
 
   function openChannel(chKey, slug) {
     const ch = channels().find((c) => c.key === chKey) || channels()[0];
-    const news = [...ch.items].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at));
-    // פרסומות: רק כסטטוס ממומן בין הסטטוסים, בדיוק כמו בסטטוס של וואטסאפ
-    // המודעה החדשה ביותר היא תמיד האחרונה בתור (כמו סטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
+    // כמו בסטטוס: נפתחים על החדש ביותר, ומעבר קדימה = עדכונים ישנים יותר
+    const news = [...ch.items].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+    // המודעה החדשה ביותר ראשונה (כמו סטטוס חדש שעלה עכשיו); מודעות ישנות יותר משולבות בין הסטטוסים
     const pool = ads.slice(1);
     const seq = [];
+    if (ads.length) seq.push({ type: "ad", ad: ads[0] });
     let k = 0;
     news.forEach((a, i) => {
       seq.push({ type: "news", a });
       if (pool.length && (i + 1) % 4 === 0 && i < news.length - 1) seq.push({ type: "ad", ad: pool[k++ % pool.length] });
     });
-    if (ads.length) seq.push({ type: "ad", ad: ads[0] });
-    let start = slug ? seq.findIndex((s) => s.a && s.a.slug === slug) : seq.findIndex((s) => s.a && !seen.has(sk(s.a)));
+    const start = slug ? seq.findIndex((s) => s.a && s.a.slug === slug) : 0;
     openSeq(seq, Math.max(0, start));
   }
 
@@ -485,6 +485,8 @@
     const v = $("s-video");
     if (v) { if (p) v.pause(); else v.play().catch(() => {}); }
     if (yt.on && $("s-yt")) ytCmd(p ? "pauseVideo" : "playVideo");
+    const adAu = $("ad-audio");
+    if (adAu) { if (p) adAu.pause(); else adAu.play().catch(() => {}); }
     const pb = $("v-pause");
     if (pb) { pb.innerHTML = p ? ICON_PLAY : ICON_PAUSE; pb.setAttribute("aria-label", p ? "המשך" : "עצירה"); }
     viewer.paused = p;
@@ -611,18 +613,35 @@
       "ממומן",
       "spon-tag",
     );
+    const isAnim = /-anim\.webp(\?|$)/i.test(ad.image_url || "");
+    const audioUrl = isAnim ? ad.image_url.replace(/\.webp(\?.*)?$/i, ".m4a") : "";
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(ad.image_url || "");
     const poster = isVideo ? ad.image_url.replace(/\.(mp4|webm)(\?.*)?$/i, ".jpg") : "";
     const host = (() => { try { return new URL(ad.link).host.replace(/^www\./, ""); } catch { return ""; } })();
     const cap = `<div class="s-caption"><b>${esc(ad.title)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}${host ? `<span class="ad-link">${esc(host)} ↗</span>` : ""}</div>`;
     viewer.curAd = ad;
-    $("s-media").innerHTML = isVideo
+    $("s-media").innerHTML = isAnim
+      ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div>
+         <audio id="ad-audio" src="${esc(audioUrl)}" loop preload="auto"></audio>
+         <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
+         <div class="ad-tap" id="ad-tap"></div>${cap}`
+      : isVideo
       ? `<div class="s-img"><video id="s-video" src="${esc(ad.image_url)}" poster="${esc(poster)}" playsinline muted preload="auto"></video></div>
          <button class="ico sound-btn" id="sound-btn" aria-label="קול"></button>
          <div class="ad-tap" id="ad-tap"></div>${cap}`
       : ad.image_url
       ? `<div class="s-img"><img src="${esc(ad.image_url)}" alt=""></div><div class="ad-tap" id="ad-tap"></div>${cap}`
       : `<div class="s-text fade"><h2>${esc(ad.title)}</h2>${ad.text ? `<p>${esc(ad.text)}</p>` : ""}${host ? `<p class="ad-link">${esc(host)} ↗</p>` : ""}</div><div class="ad-tap" id="ad-tap"></div>`;
+    if (isAnim) {
+      // תמונה מונפשת + שיר ברקע: הקורא פתח את המודעה בלחיצה, ולכן הדפדפן מאשר ניגון
+      viewer.dur = 17200 * speedFactor();
+      const au = $("ad-audio"), btn = $("sound-btn");
+      const paint = () => { if (btn) btn.innerHTML = icon(au.muted || au.paused ? "soundOff" : "soundOn", 24); };
+      au.addEventListener("loadedmetadata", () => { if (isFinite(au.duration) && au.duration > 0) viewer.dur = Math.min(au.duration, 60) * 1000; });
+      au.play().then(paint, () => { au.muted = true; au.play().catch(() => {}); paint(); });
+      if (btn) btn.onclick = (e) => { e.stopPropagation(); au.muted = !au.muted; if (!au.muted) au.play().catch(() => {}); paint(); };
+      paint();
+    }
     if (isVideo) {
       setupVideo({ video_sound: true }); // מודעת וידאו: מתנגנת עם הקול שלה (נפתחת בלחיצה של הקורא)
       // אם הסרטון לא נטען (חסימה, רשת): מציגים את התמונה של המודעה במקום תיבה שבורה

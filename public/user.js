@@ -69,6 +69,7 @@
     const w = $("login-wall");
     if (w) w.remove();
     document.documentElement.classList.remove("walled");
+    document.documentElement.classList.remove("pre-login");
   }
 
   // חזרה מ-Google: Supabase מחזיר access_token בכתובת
