@@ -523,7 +523,7 @@
   // כיתוב בתחתית תמונה או סרטון, כמו בסטטוס: עד 3 שורות, ו"עוד" פותח את כל הטקסט.
   function caption(titleHtml, summary, credit, body) {
     return `<div class="s-caption" id="cap"><div class="cap-text" id="cap-text"><b>${titleHtml}</b>${summary ? ` ${esc(summary)}` : ""}</div>${body ? `<div class="cap-body">${esc(body).replace(/\n/g, "<br>")}</div>` : ""}
-      <button class="cap-more" id="cap-more" hidden>עוד</button>${credit ? `<div class="cap-credit">${esc(credit)}</div>` : ""}</div>`;
+      <button class="cap-more" id="cap-more" hidden>עוד</button></div>`;
   }
   function setupCaption() {
     const cap = $("cap"), txt = $("cap-text"), more = $("cap-more");
@@ -740,9 +740,10 @@
     const paragraphs = String(a.body || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
     $("panel").innerHTML = `
       <div class="quick">${QUICK.map((e) => `<button class="${myRx[a.slug] === e ? "mine" : ""}" data-e="${e}" aria-label="${e}">${emo(e)}</button>`).join("")}</div>
-      ${paragraphs.length || a.source_name ? `<div class="details">
+      ${paragraphs.length || a.source_name || a.image_credit ? `<div class="details">
         ${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
         ${a.source_name ? `<div class="src">מקור: ${esc(a.source_name)}</div>` : ""}
+        ${a.image_credit ? `<div class="src" style="opacity:.6;font-size:12px">${esc(a.image_credit)}</div>` : ""}
       </div>` : ""}
       <div class="acts">
         <button id="wa">${icon("whatsapp", 20)}<span>וואטסאפ</span></button>
