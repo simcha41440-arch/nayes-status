@@ -6,8 +6,12 @@
       "destination": "/api/page?slug=:slug"
     },
     {
+      "source": "/admin.js",
+      "destination": "/api/adminpage?f=js"
+    },
+    {
       "source": "/admin",
-      "destination": "/admin.html"
+      "destination": "/api/adminpage"
     },
     {
       "source": "/about",
@@ -112,5 +116,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/adminpage.js": {
+      "includeFiles": "private/**"
+    }
+  }
 }

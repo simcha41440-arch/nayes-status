@@ -1,7 +1,7 @@
 import { db, makeSlug } from "./_lib/db.js";
 import {
   checkPassword, issueToken, verifyToken, tokenFromRequest, deviceFromRequest, deviceHash,
-  signApproval, checkApproval, issueProfile, checkProfile, checkUserSession,
+  signApproval, checkApproval, issueProfile, checkProfile, checkUserSession, issueAdminCookie,
 } from "./_lib/auth.js";
 import { writeArticle } from "./_lib/ai.js";
 import { fetchImage, decodeDataUrl, checkAndStore, checkVideoFrames, createVideoUpload, isStoredName } from "./_lib/media.js";
@@ -88,6 +88,15 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: "הקישור לא תקף, או שלא נשלח למייל של בעל האתר" });
       }
       return res.status(200).json({ profile: issueProfile() });
+    }
+
+    // כניסה לדפי הניהול: רק מי שהמכשיר שלו מאושר כבעל האתר מקבל עוגייה, ורק איתה מוגשים דפי הניהול.
+    if (action === "enter") {
+      if (tooManyAttempts(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות." });
+      if (!(await ownerProfile(body.profile, ownerEmail))) return res.status(403).json({ error: "אין גישה" });
+      const c = issueAdminCookie();
+      res.setHeader("Set-Cookie", `nayes_adm=${c.value}; Path=/; Max-Age=${c.maxAge}; HttpOnly; Secure; SameSite=Strict`);
+      return res.status(200).json({ ok: true });
     }
 
     if (action === "login") {

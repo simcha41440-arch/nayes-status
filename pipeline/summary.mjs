@@ -19,7 +19,7 @@ export async function dailySummary({ hm, dry = false, insert }) {
     if (exists) { console.log("סיכום היום כבר פורסם."); return; }
   }
 
-  const since = new Date(Date.now() - 19 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - Number(process.env.SUMMARY_HOURS || 19) * 3600 * 1000).toISOString();
   const { data: rows, error } = await db().from("articles")
     .select("slug,title,summary,category,score,image_url,image_credit,video_url,video_sound")
     .eq("status", "published").gte("published_at", since)

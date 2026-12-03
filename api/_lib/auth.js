@@ -115,3 +115,18 @@ export function checkUserSession(t) {
   if (!exp || !uid || !sig || Number(exp) < Date.now()) return null;
   return safeEqual(sig, sign(`user|${exp}|${uid}`)) ? uid : null;
 }
+
+// ---------- עוגיית כניסה לדפי הניהול ----------
+// דפי הניהול (HTML ו-JS) לא מוגשים לאף אחד בלי עוגייה חתומה שמונפקת רק לבעל האתר. לשאר הגולשים: "הדף לא נמצא".
+const ADMIN_COOKIE_MS = 12 * 60 * 60 * 1000;
+
+export function issueAdminCookie() {
+  const exp = String(Date.now() + ADMIN_COOKIE_MS);
+  return { value: `${exp}.${sign(`adm|${exp}`)}`, maxAge: Math.floor(ADMIN_COOKIE_MS / 1000) };
+}
+
+export function verifyAdminCookie(v) {
+  const [exp, sig] = String(v || "").split(".");
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  return safeEqual(sig, sign(`adm|${exp}`));
+}
