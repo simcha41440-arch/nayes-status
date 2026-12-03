@@ -132,8 +132,7 @@
     const s = sheet("שער הדולר והמטבעות", html);
     s.dataset.kind = "rates";
     wireCharts();
-    loadSparks();
-    loadChart();
+    setTimeout(loadSparks, 900);
   }
 
   // ---------- גרפים: גרף ראשי לנכס שנבחר + גרף קטן בכל שורה ----------
@@ -200,10 +199,15 @@
   async function loadChart() {
     const wrap = $("ch-wrap"); if (wrap) wrap.innerHTML = `<div class="ch-load">טוען גרף…</div>`;
     const key = chartSel + chartRange;
-    try {
-      const r = await fetch(`/api/rates?hist=${encodeURIComponent(chartSel)}&range=${chartRange}`);
-      chartData = r.ok ? await r.json() : { points: [] };
-    } catch { chartData = { points: [] }; }
+    chartData = { points: [] };
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch(`/api/rates?hist=${encodeURIComponent(chartSel)}&range=${chartRange}&_=${i ? Date.now() : ""}`);
+        if (r.ok) { chartData = await r.json(); break; }
+      } catch {}
+      await new Promise((x) => setTimeout(x, 800));
+      if (key !== chartSel + chartRange) return;
+    }
     if (key === chartSel + chartRange) drawChart();
   }
   async function loadSparks() {

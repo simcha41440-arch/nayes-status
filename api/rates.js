@@ -35,8 +35,13 @@ async function yahoo(sym) {
 const RANGES = { "1d": ["1d", "5m", 1], "5d": ["5d", "30m", 7], "1mo": ["1mo", "1d", 30], "6mo": ["6mo", "1d", 180], "1y": ["1y", "1d", 365] };
 async function series(sym, range) {
   const [rg, iv] = RANGES[range] || RANGES["1mo"];
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${iv}&range=${rg}`, { headers: UA });
-  if (!r.ok) return [];
+  let r = null;
+  for (let i = 0; i < 3; i++) {
+    r = await fetch(`https://query${i % 2 ? 2 : 1}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${iv}&range=${rg}`, { headers: UA }).catch(() => null);
+    if (r && r.ok) break;
+    await new Promise((x) => setTimeout(x, 400 * (i + 1)));
+  }
+  if (!r || !r.ok) return [];
   const res = (await r.json()).chart?.result?.[0];
   const ts = res?.timestamp || [], cl = res?.indicators?.quote?.[0]?.close || [];
   const out = [];
@@ -59,7 +64,7 @@ async function historyApi(req, res) {
       const meta = CRYPTO.find((x) => x[0] === c.id);
       if (meta && c.sparkline_in_7d?.price) out[meta[2]] = c.sparkline_in_7d.price.filter((_, i) => i % 4 === 0).map((v) => +v.toFixed(6));
     }
-    res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=1200");
+    res.setHeader("Cache-Control", Object.keys(out).length > 5 ? "public, s-maxage=600, stale-while-revalidate=1200" : "no-store");
     return res.status(200).json(out);
   }
   const code = String(hist);
@@ -75,7 +80,8 @@ async function historyApi(req, res) {
   // דילול: עד כ-240 נקודות
   const step = Math.max(1, Math.ceil(points.length / 240));
   points = points.filter((_, i) => i % step === 0 || i === points.length - 1).map(([t, v]) => [t, +v.toFixed(5)]);
-  res.setHeader("Cache-Control", `public, s-maxage=${range === "1d" ? 120 : 600}, stale-while-revalidate=600`);
+  // תשובה ריקה לא נשמרת במטמון (כדי שכשל רגעי לא יישאר)
+  res.setHeader("Cache-Control", points.length ? `public, s-maxage=${range === "1d" ? 120 : 600}, stale-while-revalidate=600` : "no-store");
   res.status(points.length ? 200 : 404).json({ code, currency: cur, range, points });
 }
 
