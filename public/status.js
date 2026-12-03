@@ -527,10 +527,27 @@
       }
     };
     // הסרטון נכשל בטעינה (למשל סינון שעוצר אותו): לא מוותרים ולא עוברים לתמונה נעה בלי קול, אלא מנסים שוב ושוב עד שייפתח
+    // הורדה שלמה של הקובץ (בלי בקשות חלקיות, שסינון חוסם) והפעלה ממנו: כך הסרטון נפתח עם קול
+    let blobTried = false;
+    const viaBlob = async () => {
+      if (blobTried || !a.video_url || /^https?:/.test(a.video_url)) return;
+      blobTried = true;
+      try {
+        const r = await fetch(a.video_url, { cache: "no-store" });
+        if (!r.ok) throw new Error(r.status);
+        const bl = await r.blob();
+        if ($("s-video") !== v || !v.isConnected) return;
+        v.src = URL.createObjectURL(new Blob([bl], { type: "video/mp4" }));
+        v.load();
+        recovered = true;
+        play();
+      } catch {}
+    };
     v.onerror = () => {
+      viaBlob();
       if (++attempts > 25) return fallback();
       setTimeout(() => {
-        if ($("s-video") !== v || !v.isConnected) return;
+        if ($("s-video") !== v || !v.isConnected || recovered) return;
         const u = a.video_url;
         v.src = u + (u.includes("?") ? "&" : "?") + "r=" + attempts;
         v.load();
@@ -551,6 +568,7 @@
       if ($("s-video") !== v || !v.isConnected) return;
       if (!stalled()) return;
       overlay();
+      if (tries === 2) viaBlob();
       if (++tries > 10) return;
       v.play().catch(() => {});
       setTimeout(watch, 8000);
