@@ -42,7 +42,7 @@ export async function dailySummary({ hm, dry = false, insert }) {
   const lead = items.find((a) => a.i === r.lead_index && a.media) || items.find((a) => a.media);
   const body = r.sections
     .filter((s) => s.bullets && s.bullets.length)
-    .map((s) => `${s.heading}\n${s.bullets.map((b) => `• ${b}`).join("\n")}`)
+    .map((s) => `━━━━━━━━━━\n${s.heading}\n\n${s.bullets.map((b) => b.trim()).join("\n\n")}`)
     .join("\n\n");
 
   const row = {
