@@ -7,9 +7,9 @@ export default async function handler(req, res) {
     getState(),
     readTelegram("PikudHaOref_all", { timeoutMs: 8000 }).then((r) => r.posts || []).catch(() => []),
   ]);
-  // ההודעות האחרונות מהערוץ (גם אם ישנות; כל הודעה מוצגת עם הזמן שלה)
+  // רק הודעות מ-24 השעות האחרונות, כמו בסטטוס: הודעות ישנות או קצרות מדי לא מוצגות
   const posts = (oref || [])
-    .filter((p) => p.text && p.date)
+    .filter((p) => p.text && p.date && p.text.trim().length >= 25 && Date.now() - Date.parse(p.date) < 24 * 3600 * 1000)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, 10)
     .map((p) => ({ text: p.text.slice(0, 1200), date: p.date }));
