@@ -1,0 +1,16 @@
+name: כותרות אחרונות
+on:
+  workflow_dispatch:
+    inputs:
+      hours: { description: "כמה שעות אחורה", required: false, default: "14" }
+jobs:
+  h:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev
+      - run: node scripts/headlines.mjs
+        env:
+          HOURS: ${{ inputs.hours }}
