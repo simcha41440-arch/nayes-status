@@ -198,7 +198,7 @@
     if (hot.length) out.push({ key: "hot", name: "דחוף", icon: "hot", items: hot, muted: muted.includes("hot") });
     for (const [key, c] of Object.entries(CATEGORIES)) {
       // שירים חדשים: מקום נפרד שבו הסרטונים נשארים; בערוץ הכללי הם רק ב-24 השעות הראשונות
-      const items = key === "music" ? articles.filter((a) => a.category === "music") : recent.filter((a) => a.category === key);
+      const items = key === "music" || key === "musicbox" ? articles.filter((a) => a.category === key) : recent.filter((a) => a.category === key);
       if (items.length) out.push({ key, name: c.name, icon: key, items, muted: muted.includes(key) });
     }
     return out;

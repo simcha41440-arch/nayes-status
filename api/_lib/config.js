@@ -16,6 +16,7 @@ export const CATEGORIES = {
   tech: "טכנולוגיה",
   weather: "מזג אוויר",
   music: "שירים חדשים",
+  musicbox: "מוזיקה",
 };
 
 export const CITIES = [
