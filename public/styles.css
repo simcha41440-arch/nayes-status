@@ -564,3 +564,26 @@ html.pre-login .login-wall { visibility: visible; }
 .ad-pan img { animation: adpan 9s ease-in-out infinite alternate; transform-origin: 50% 30%; }
 @keyframes adpan { from { transform: scale(1) translateY(0); } to { transform: scale(1.14) translateY(-3%); } }
 .ad-link { pointer-events: auto; position: relative; z-index: 8; }
+
+/* גרפים בעמוד השערים */
+.chart-card { background: var(--soft); border-radius: 18px; padding: 16px 14px 12px; margin-bottom: 6px; }
+.ch-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 4px 8px; }
+.ch-name { font-size: 18px; display: block; }
+.ch-code { color: var(--muted); direction: ltr; display: block; text-align: right; }
+.ch-val { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.ch-val b { font-size: 26px; line-height: 1.1; }
+.ch-val small.up, .rate-row small.up { color: #1f9d55; } .ch-val small.down { color: #d64545; }
+.ch-svgwrap { position: relative; direction: ltr; touch-action: pan-y; }
+.ch-svgwrap svg { width: 100%; height: 220px; display: block; }
+.ch-svgwrap .gl { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.ch-svgwrap .gt { fill: var(--muted); font-size: 11px; }
+.ch-svgwrap .vl { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ch-load { height: 220px; display: grid; place-items: center; color: var(--muted); }
+.ch-tip { position: absolute; top: 4px; background: var(--bg, #fff); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; white-space: nowrap; direction: rtl; text-align: center; }
+.ch-tip b, .ch-tip small { display: block; } .ch-tip small { color: var(--muted); font-size: 11.5px; }
+.ch-tabs { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+.ch-tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px 4px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.ch-tabs button.on { background: var(--bg, #fff); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+.rate-row { cursor: pointer; } .rate-row.sel { background: rgba(31,157,85,.10); }
+.rate-row .spark { width: 64px; height: 26px; flex: none; direction: ltr; }
+.rate-row .rv { min-width: 96px; }

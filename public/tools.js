@@ -115,20 +115,120 @@
     return `<span class="rf${s.length > 1 ? " sm" : ""}" style="background:${c}">${s}</span>`;
   };
   function openRates(refresh) {
-    const row = (flag, name, sub, val, c) => `<div class="rate-row"><span class="rf">${flag}</span><span class="rn"><b>${esc(name)}</b><small>${sub}</small></span>
+    const row = (flag, name, sub, val, c, code) => `<div class="rate-row${code === chartSel ? " sel" : ""}" data-code="${code}"><span class="rf">${flag}</span><span class="rn"><b>${esc(name)}</b><small>${sub}</small></span>
+      <span class="spark" data-sp="${code}">${sparkSvg(sparks[code], c)}</span>
       <span class="rv"><b>₪${fmtN(val)}</b>${chg(c)}</span></div>`;
     const html = rates.length ? `
       <div class="live-note"><i></i> מתעדכן כל דקה · ${esc(clock(new Date().toISOString()))}</div>
+      <div class="chart-card" id="chart-card">${chartHtml()}</div>
       <h3 class="sheet-h">מטבעות</h3>
-      <div class="rates">${rates.map((r) => row(av(r.code), r.name, `${r.unit > 1 ? r.unit + " " : ""}${r.code}${r.official ? ` · יציג ${fmtN(r.official)}` : ""}`, r.rate, r.change)).join("")}</div>
-      ${commodities.length ? `<h3 class="sheet-h">זהב, כסף ונפט</h3><div class="rates">${commodities.map((c) => row(av(c.code), c.name, `$${fmtN(c.usd)}`, c.rate, c.change)).join("")}</div>` : ""}
-      ${crypto.length ? `<h3 class="sheet-h">מטבעות דיגיטליים</h3><div class="rates">${crypto.map((c) => row(av(c.code), c.name, `${c.code} · $${fmtN(c.usd)}`, c.rate, c.change)).join("")}</div>` : ""}
+      <div class="rates">${rates.map((r) => row(av(r.code), r.name, `${r.unit > 1 ? r.unit + " " : ""}${r.code}${r.official ? ` · יציג ${fmtN(r.official)}` : ""}`, r.rate, r.change, r.code)).join("")}</div>
+      ${commodities.length ? `<h3 class="sheet-h">זהב, כסף ונפט</h3><div class="rates">${commodities.map((c) => row(av(c.code), c.name, `$${fmtN(c.usd)}`, c.rate, c.change, c.code)).join("")}</div>` : ""}
+      ${crypto.length ? `<h3 class="sheet-h">מטבעות דיגיטליים</h3><div class="rates">${crypto.map((c) => row(av(c.code), c.name, `${c.code} · $${fmtN(c.usd)}`, c.rate, c.change, c.code)).join("")}</div>` : ""}
       <p class="zm-note">שערי השוק מתעדכנים כל דקה. "יציג" הוא השער היציג הרשמי של בנק ישראל, שמתפרסם פעם ביום עסקים.
       במטבעות דיגיטליים: השינוי ב-24 השעות האחרונות. בבנק ובצ'יינג' השער בפועל יכול להיות שונה מעט.</p>`
       : `<div class="empty">לא הצלחנו לקבל את השערים כרגע. נסו שוב בעוד דקה.</div>`;
-    if (refresh) { const body = $("tool-sheet").querySelector(".sheet-body"); if (body) body.innerHTML = html; return; }
+    if (refresh) { const body = $("tool-sheet").querySelector(".sheet-body"); if (body) { const keep = body.scrollTop; body.innerHTML = html; body.scrollTop = keep; wireCharts(); } return; }
     const s = sheet("שער הדולר והמטבעות", html);
     s.dataset.kind = "rates";
+    wireCharts();
+    loadSparks();
+    loadChart();
+  }
+
+  // ---------- גרפים: גרף ראשי לנכס שנבחר + גרף קטן בכל שורה ----------
+  let chartSel = "USD", chartRange = "1mo", sparks = {}, chartData = null;
+  const RANGE_NAMES = { "1d": "יום", "5d": "שבוע", "1mo": "חודש", "6mo": "חצי שנה", "1y": "שנה" };
+  function sparkSvg(arr, c) {
+    if (!arr || arr.length < 2) return "";
+    const w = 64, h = 26, mn = Math.min(...arr), mx = Math.max(...arr), d = mx - mn || 1;
+    const pts = arr.map((v, i) => `${(i / (arr.length - 1) * w).toFixed(1)},${(h - 2 - ((v - mn) / d) * (h - 4)).toFixed(1)}`).join(" ");
+    const up = arr[arr.length - 1] >= arr[0];
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? "#1f9d55" : "#d64545"}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+  function assetName(code) {
+    const a = rates.find((x) => x.code === code) || commodities.find((x) => x.code === code) || crypto.find((x) => x.code === code);
+    return a ? a.name : code;
+  }
+  function chartHtml() {
+    const tabs = Object.entries(RANGE_NAMES).map(([k, n]) => `<button class="${k === chartRange ? "on" : ""}" data-range="${k}">${n}</button>`).join("");
+    return `<div class="ch-top"><div><b class="ch-name">${esc(assetName(chartSel))}</b><small class="ch-code">${esc(chartSel)}</small></div>
+      <div class="ch-val"><b id="ch-v">—</b><small id="ch-d"></small></div></div>
+      <div class="ch-svgwrap" id="ch-wrap"><div class="ch-load">טוען גרף…</div></div>
+      <div class="ch-tabs">${tabs}</div>`;
+  }
+  function drawChart() {
+    const wrap = $("ch-wrap");
+    if (!wrap || !chartData) return;
+    const pts = chartData.points;
+    if (!pts || pts.length < 2) { wrap.innerHTML = `<div class="ch-load">אין נתונים לגרף כרגע</div>`; return; }
+    const W = 600, H = 220, pl = 8, pr = 54, pt = 14, pb = 22;
+    const vs = pts.map((p) => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.12 || mx * 0.01 || 1;
+    const lo = mn - pad, hi = mx + pad;
+    const X = (i) => pl + (i / (pts.length - 1)) * (W - pl - pr);
+    const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+    const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+    const up = vs[vs.length - 1] >= vs[0], col = up ? "#1f9d55" : "#d64545";
+    const cur = chartData.currency;
+    const grid = [0, 0.5, 1].map((t) => { const v = hi - t * (hi - lo), y = Y(v); return `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" class="gl"/><text x="${W - pr + 6}" y="${y + 4}" class="gt">${fmtN(v)}</text>`; }).join("");
+    const fmtT = (t) => new Date(t).toLocaleString("he-IL", chartRange === "1d" ? { hour: "2-digit", minute: "2-digit" } : chartRange === "5d" ? { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: chartRange === "1y" || chartRange === "6mo" ? "2-digit" : undefined });
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="ch-svg">
+      <defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      ${grid}<polygon points="${X(0)},${H - pb} ${line} ${X(pts.length - 1)},${H - pb}" fill="url(#chg)"/>
+      <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <g id="ch-cur" style="display:none"><line id="ch-vl" y1="${pt}" y2="${H - pb}" class="vl"/><circle id="ch-dot" r="5" fill="${col}" stroke="#fff" stroke-width="2"/></g></svg>
+      <div class="ch-tip" id="ch-tip" hidden></div>`;
+    const first = vs[0], last = vs[vs.length - 1], dp = ((last - first) / first) * 100;
+    $("ch-v").textContent = cur + fmtN(last);
+    $("ch-d").className = dp > 0 ? "up" : dp < 0 ? "down" : "";
+    $("ch-d").textContent = `${dp > 0 ? "▲" : dp < 0 ? "▼" : "•"} ${Math.abs(dp).toFixed(2)}% · ${RANGE_NAMES[chartRange]}`;
+    const svg = $("ch-svg"), tip = $("ch-tip"), g = $("ch-cur");
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W;
+      const i = Math.max(0, Math.min(pts.length - 1, Math.round(((px - pl) / (W - pl - pr)) * (pts.length - 1))));
+      const x = X(i), y = Y(pts[i][1]);
+      g.style.display = ""; $("ch-vl").setAttribute("x1", x); $("ch-vl").setAttribute("x2", x);
+      $("ch-dot").setAttribute("cx", x); $("ch-dot").setAttribute("cy", y);
+      tip.hidden = false; tip.innerHTML = `<b>${cur}${fmtN(pts[i][1])}</b><small>${esc(fmtT(pts[i][0]))}</small>`;
+      tip.style.left = Math.max(4, Math.min(r.width - 110, (x / W) * r.width - 50)) + "px";
+    };
+    const leave = () => { g.style.display = "none"; tip.hidden = true; };
+    svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", leave); svg.addEventListener("touchmove", move, { passive: true }); svg.addEventListener("touchend", leave);
+  }
+  async function loadChart() {
+    const wrap = $("ch-wrap"); if (wrap) wrap.innerHTML = `<div class="ch-load">טוען גרף…</div>`;
+    const key = chartSel + chartRange;
+    try {
+      const r = await fetch(`/api/rates?hist=${encodeURIComponent(chartSel)}&range=${chartRange}`);
+      chartData = r.ok ? await r.json() : { points: [] };
+    } catch { chartData = { points: [] }; }
+    if (key === chartSel + chartRange) drawChart();
+  }
+  async function loadSparks() {
+    try {
+      const r = await fetch("/api/rates?spark=1");
+      if (!r.ok) return;
+      sparks = await r.json();
+      document.querySelectorAll("[data-sp]").forEach((el) => {
+        const row = el.closest(".rate-row"), a = rates.find((x) => x.code === el.dataset.sp) || commodities.find((x) => x.code === el.dataset.sp) || crypto.find((x) => x.code === el.dataset.sp);
+        el.innerHTML = sparkSvg(sparks[el.dataset.sp], a ? a.change : 0);
+      });
+    } catch {}
+  }
+  function wireCharts() {
+    const card = $("chart-card");
+    if (card) {
+      card.innerHTML = chartHtml();
+      card.querySelectorAll("[data-range]").forEach((b) => (b.onclick = () => { chartRange = b.dataset.range; card.innerHTML = chartHtml(); wireCharts(); loadChart(); }));
+      if (chartData && chartData.code === chartSel && chartData.range === chartRange) drawChart(); else loadChart();
+    }
+    document.querySelectorAll(".rate-row[data-code]").forEach((r) => (r.onclick = () => {
+      chartSel = r.dataset.code;
+      document.querySelectorAll(".rate-row.sel").forEach((x) => x.classList.remove("sel")); r.classList.add("sel");
+      const c = $("chart-card"); if (c) { c.innerHTML = chartHtml(); wireCharts(); c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    }));
   }
 
   const TOOLS = {

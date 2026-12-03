@@ -32,7 +32,55 @@ async function yahoo(sym) {
   };
 }
 
+const RANGES = { "1d": ["1d", "5m", 1], "5d": ["5d", "30m", 7], "1mo": ["1mo", "1d", 30], "6mo": ["6mo", "1d", 180], "1y": ["1y", "1d", 365] };
+async function series(sym, range) {
+  const [rg, iv] = RANGES[range] || RANGES["1mo"];
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${iv}&range=${rg}`, { headers: UA });
+  if (!r.ok) return [];
+  const res = (await r.json()).chart?.result?.[0];
+  const ts = res?.timestamp || [], cl = res?.indicators?.quote?.[0]?.close || [];
+  const out = [];
+  ts.forEach((t, i) => { if (cl[i] != null) out.push([t * 1000, cl[i]]); });
+  return out;
+}
+
+// היסטוריה לגרפים: ?hist=USD&range=1mo   |   ?spark=1 (גרף קטן לכל שורה)
+async function historyApi(req, res) {
+  const { hist, range = "1mo", spark } = req.query;
+  if (spark) {
+    const items = [...FIAT.map((f) => [f[0], f[3], f[4]]), ...COMMODITIES.map((c) => [c[0], c[3], 1])];
+    const [ys, cg] = await Promise.all([
+      Promise.all(items.map(([, sym, unit]) => series(sym, "1mo").then((a) => a.map((x) => +(x[1] * unit).toFixed(4))).catch(() => []))),
+      fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=ils&ids=${CRYPTO.map((c) => c[0]).join(",")}&sparkline=true`, { headers: UA }).then((r) => r.json()).catch(() => []),
+    ]);
+    const out = {};
+    items.forEach(([code], i) => { if (ys[i].length) out[code] = ys[i]; });
+    for (const c of Array.isArray(cg) ? cg : []) {
+      const meta = CRYPTO.find((x) => x[0] === c.id);
+      if (meta && c.sparkline_in_7d?.price) out[meta[2]] = c.sparkline_in_7d.price.filter((_, i) => i % 4 === 0).map((v) => +v.toFixed(6));
+    }
+    res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=1200");
+    return res.status(200).json(out);
+  }
+  const code = String(hist);
+  let points = [], cur = "₪";
+  const f = FIAT.find((x) => x[0] === code), m = COMMODITIES.find((x) => x[0] === code), c = CRYPTO.find((x) => x[2] === code);
+  if (f) points = (await series(f[3], range).catch(() => [])).map(([t, v]) => [t, v * f[4]]);
+  else if (m) { points = await series(m[3], range).catch(() => []); cur = "$"; }
+  else if (c) {
+    const days = (RANGES[range] || RANGES["1mo"])[2];
+    const d = await fetch(`https://api.coingecko.com/api/v3/coins/${c[0]}/market_chart?vs_currency=ils&days=${days}`, { headers: UA }).then((r) => r.json()).catch(() => ({}));
+    points = d.prices || [];
+  }
+  // דילול: עד כ-240 נקודות
+  const step = Math.max(1, Math.ceil(points.length / 240));
+  points = points.filter((_, i) => i % step === 0 || i === points.length - 1).map(([t, v]) => [t, +v.toFixed(5)]);
+  res.setHeader("Cache-Control", `public, s-maxage=${range === "1d" ? 120 : 600}, stale-while-revalidate=600`);
+  res.status(points.length ? 200 : 404).json({ code, currency: cur, range, points });
+}
+
 export default async function handler(req, res) {
+  if (req.query && (req.query.hist || req.query.spark)) return historyApi(req, res);
   const [live, comm, boi, cg] = await Promise.all([
     Promise.all(FIAT.map((f) => yahoo(f[3]).catch(() => null))),
     Promise.all(COMMODITIES.map((c) => yahoo(c[3]).catch(() => null))),
