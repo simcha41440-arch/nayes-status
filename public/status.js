@@ -498,11 +498,14 @@
       try { await v.play(); }
       catch { v.muted = true; try { await v.play(); } catch {} } // הדפדפן חסם קול: מנגנים בשקט
       paint();
+      // הדפדפן חסם את הקול: מסמנים בבירור איך מפעילים אותו
+      if (btn && a.video_sound && v.muted) { btn.classList.add("hint"); btn.setAttribute("aria-label", "הפעלת קול"); btn.insertAdjacentHTML("beforeend", '<span class="snd-lbl">הפעלת קול</span>'); }
     };
     if (btn) btn.onclick = (e) => {
       e.stopPropagation();
       soundOn = v.muted;
       v.muted = !soundOn;
+      btn.classList.remove("hint"); const l = btn.querySelector(".snd-lbl"); if (l) l.remove();
       if (!v.muted) v.play().catch(() => {});
       paint();
     };
