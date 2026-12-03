@@ -11,16 +11,17 @@ const sources = JSON.parse(await readFile(new URL("../pipeline/sources.json", im
 const clip = (s = "", n = 230) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const hhmm = (t) => new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
 
+const lim = (p, ms = 20000) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
 for (const s of sources) {
   try {
     if (s.type === "telegram") {
-      const { posts } = await readTelegram(s.channel);
+      const { posts } = await lim(readTelegram(s.channel));
       const fresh = posts.filter((p) => Date.parse(p.date) > since);
       if (!fresh.length) continue;
       console.log(`\n##### ${s.name} (טלגרם)`);
       for (const p of fresh.slice(0, 8)) console.log(`- ${hhmm(p.date)} ${clip(p.text, 260)} ${p.videos.length ? "[וידאו " + p.videos[0] + "]" : ""}${p.photos.length ? "[תמונה " + p.photos[0] + "]" : ""}`);
     } else {
-      const feed = await parser.parseURL(s.url);
+      const feed = await lim(parser.parseURL(s.url));
       const fresh = (feed.items || []).filter((i) => Date.parse(i.isoDate || i.pubDate || "") > since);
       if (!fresh.length) continue;
       console.log(`\n##### ${s.name}`);
