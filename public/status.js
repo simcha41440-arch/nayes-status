@@ -272,7 +272,14 @@
       $("pinned").querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => window.nayesTools.open(b.dataset.tool)));
     }
     const listChs = byRecent(chs.filter((c) => !pinnedKeys.includes(c.key)));
-    $("chans").innerHTML = listChs.map(chanRow).join("") + (mutedChs.length
+    // מודעה ממומנת: שורה ברשימה (כמו "ממומן" בסטטוס של וואטסאפ), במקום השלישי
+    const adRow = (ad, i) => `<button class="chan" data-ad="${i}" aria-label="ממומן: ${esc(ad.advertiser)}">
+        <div class="av plain" style="--s:52px"><span class="face" style="background:${esc(ad.color || "#0a7d5a")};color:#fff;font-weight:800;font-size:22px">${esc((ad.advertiser || "?").trim()[0])}</span></div>
+        <span class="mid"><b>${esc(ad.advertiser)}</b><span class="last">${esc(ad.title)}</span></span>
+        <span class="end"><span class="t spon-tag">ממומן</span></span></button>`;
+    const rowsHtml = listChs.map(chanRow);
+    if (ads.length) rowsHtml.splice(Math.min(2, rowsHtml.length), 0, adRow(ads[0], 0));
+    $("chans").innerHTML = rowsHtml.join("") + (mutedChs.length
       ? `<button class="muted-toggle" id="muted-toggle">ערוצים מושתקים (${mutedChs.length}) ${icon("chevLeft", 18)}</button>
          <div class="muted-list" id="muted-list">${mutedChs.map(chanRow).join("")}</div>`
       : "");
