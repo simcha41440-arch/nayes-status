@@ -1,0 +1,18 @@
+name: עדכון גוף כתבה
+on:
+  workflow_dispatch:
+    inputs:
+      bodies: { description: "JSON קידומת כותרת לטקסט", required: true }
+jobs:
+  b:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev
+      - run: node scripts/setbody.mjs
+        env:
+          BODIES: ${{ inputs.bodies }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
