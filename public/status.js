@@ -84,7 +84,7 @@
   }
 
   async function init() {
-    const [res, adList] = await Promise.all([api({ limit: 120 }), loadAds()]);
+    const [res, adList] = await Promise.all([api({ limit: 150 }), loadAds()]);
     articles = res.articles || [];
     ads = adList;
     if (DEMO_MODE) {
@@ -131,7 +131,7 @@
 
   // רענון כל דקה, גם כשהלשונית ברקע, כדי שהסימון על האייקון יתעדכן
   async function refresh() {
-    const res = await api({ limit: 120 });
+    const res = await api({ limit: 150 });
     if (!res.articles || !res.articles.length) return;
     const fresh = res.articles.filter((a) => knownSlugs && !knownSlugs.has(a.slug));
     articles = res.articles;
