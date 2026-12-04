@@ -256,7 +256,7 @@
       const latest = ch.items[0];
       const color = ch.key === "hot" ? COLORS.hot : COLORS[ch.key] || (latest ? (latest.is_breaking ? COLORS.hot : COLORS[latest.category]) : COLORS.general);
       return `<button class="card" data-ch="${ch.key}" style="--c:${color}" aria-label="${esc(ch.name)}">
-        ${latest && latest.image_url ? `<img class="prev-img" src="${esc(latest.image_url)}" alt="">` : `<span class="prev-txt">${esc(latest ? latest.title : "")}</span>`}
+        ${latest && latest.image_url && !/^summary-/.test(latest.slug || "") ? `<img class="prev-img" src="${esc(latest.image_url)}" alt="">` : `<span class="prev-txt">${esc(latest ? latest.title : "")}</span>`}
         ${avatar(ch, 40)}<span class="nm">${esc(ch.name)}</span></button>`;
     };
     const adCard = (ad, i) => `<button class="card" data-ad="${i}" style="--c:${esc(ad.color || "#0a7d5a")}" aria-label="ממומן: ${esc(ad.advertiser)}">
@@ -664,7 +664,11 @@
     const hotTag = a.is_breaking ? `<span class="hot-pill">${icon("hot", 15, 2)} דחוף</span>` : "";
     const yt = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11}(\?playlist=[A-Za-z0-9_,-]+)?|videoseries\?list=[A-Za-z0-9_-]+)$/.test(a.video_url || "");
     document.getElementById("stage").classList.toggle("has-yt", yt);
-    $("s-media").innerHTML = yt
+    const isSum = /^summary-/.test(a.slug || "");
+    const sumParas = (a.body || "").split(/\n+/).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
+    $("s-media").innerHTML = isSum
+      ? `<div class="s-text fade"><h2>${title}</h2>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}${sumParas}</div>`
+      : yt
       ? `<div class="s-img s-yt"><iframe id="s-yt" src="${esc(a.video_url)}${a.video_url.includes("?") ? "&" : "?"}rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
          ${caption(title, a.summary, a.image_credit, sumBody)}`
       : a.video_url
