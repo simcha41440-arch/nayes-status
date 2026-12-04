@@ -665,9 +665,11 @@
     const yt = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11}(\?playlist=[A-Za-z0-9_,-]+)?|videoseries\?list=[A-Za-z0-9_-]+)$/.test(a.video_url || "");
     document.getElementById("stage").classList.toggle("has-yt", yt);
     const isSum = /^summary-/.test(a.slug || "");
-    const sumParas = (a.body || "").split(/\n+/).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
+    const sumLines = (a.body || "").split(/\n+/).map((t) => t.trim()).filter(Boolean);
+    const sumParas = sumLines.map((t) => /^\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}$/.test(t) ? `<h3>${esc(t)}</h3>` : `<p>${esc(t)}</p>`).join("");
+    if (isSum) viewer.dur = Math.max(25000, 3000 + sumLines.join(" ").length * 45) * speedFactor();
     $("s-media").innerHTML = isSum
-      ? `<div class="s-text fade"><h2>${title}</h2>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}${sumParas}</div>`
+      ? `<div class="s-text sum"><h2>${title}</h2>${a.summary ? `<p class="sum-lead">${esc(a.summary)}</p>` : ""}${sumParas}</div>`
       : yt
       ? `<div class="s-img s-yt"><iframe id="s-yt" src="${esc(a.video_url)}${a.video_url.includes("?") ? "&" : "?"}rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
          ${caption(title, a.summary, a.image_credit, sumBody)}`
