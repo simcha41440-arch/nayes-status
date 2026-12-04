@@ -897,6 +897,8 @@
     $("lb-in").onclick = () => lbZoom(1.4);
     $("lb-out").onclick = () => lbZoom(1 / 1.4);
     $("lb-reset").onclick = () => { lb.scale = 1; lb.x = 0; lb.y = 0; lbApply(); };
+    { const c = $("lb-card"); if (c) { c.classList.add("full", "pop"); setTimeout(() => c.classList.remove("pop"), 400); } }
+    $("lb-stage").addEventListener("click", (e) => { if (e.target.id === "lb-stage" && lb.scale === 1) closeLightbox(); });
     const st = $("lb-stage");
     
     st.ondblclick = (e) => { if (e.target.tagName === "VIDEO") return; if (lb.scale > 1) { lb.scale = 1; lb.x = lb.y = 0; } else lb.scale = 2.5; lbApply(); };
@@ -978,7 +980,7 @@
     if (dy < -70 && Math.abs(dx) < 80) return openPanel();
     if (Math.abs(dx) > 60) return show(viewer.idx + (dx > 0 ? 1 : -1));
     if (viewer.curAd) { window.open(adHref(viewer.curAd), "_blank", "noopener"); return; }
-    if (e.target.closest(".s-img") && !e.target.closest(".s-yt, .s-caption, .tap") && !viewer.curAd) return openLightbox();
+    if (!viewer.curAd && !e.target.closest("button, a, input, textarea, .s-yt, .s-caption, .panel, #s-head, #s-foot, #bars, .qlist, .s-text") && (e.target.closest("#s-media") || e.target.closest(".tap") && Math.abs(dx) < 10 && e.clientX > innerWidth * 0.16 && e.clientX < innerWidth * 0.84 || e.target.id === "stage")) { const it = viewer.seq[viewer.idx]; if (it && it.type === "news" && (it.a.image_url || (it.a.video_url && !/youtube/.test(it.a.video_url)))) return openLightbox(); }
         if (e.target.closest("#tap-prev")) show(viewer.idx - 1);
     else if (e.target.closest("#tap-next")) show(viewer.idx + 1);
   });

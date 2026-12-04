@@ -688,3 +688,8 @@ html.pre-login .login-wall { visibility: visible; }
 /* לחיצה אחת על התמונה או הסרטון פותחת תצוגה מוגדלת; רק קצה צר בכל צד מעביר בין סטטוסים */
 .tap.prev, .tap.next { width: 12%; }
 .viewer.wide .tap.prev, .viewer.wide .tap.next { width: 8%; }
+
+/* הגדלה: נפתחת מיד במסך מלא עם קפיצה קטנה */
+@keyframes lbpop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.lb-card.pop{animation:lbpop .22s cubic-bezier(.2,.9,.3,1.2)}
+.lb-stage img,.lb-stage video{transition:transform .12s ease-out}
