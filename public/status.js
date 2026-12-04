@@ -176,7 +176,7 @@
 
   // ---------- ערוצים ----------
   function recentOnly(list) {
-    const day = Date.now() - 24 * 3600 * 1000;
+    const day = Date.now() - 72 * 3600 * 1000;
     // שירים חדשים (סרטונים) נשארים; כל השאר נעלמים אחרי 24 שעות, כמו בסטטוס
     return list.filter((a) => Date.parse(a.published_at) > day);
   }
