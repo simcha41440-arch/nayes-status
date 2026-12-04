@@ -952,7 +952,7 @@
   function closeQuickList(jumped) { const el = $("qlist"); if (!el || !el.classList.contains("open")) return; el.classList.remove("open"); if (jumped !== true) setPaused(false); }
   $("bars").addEventListener("click", (e) => { const i = e.target.closest("i"); if (!i) return; e.stopPropagation(); show([...$("bars").children].indexOf(i)); });
   let wheelAt = 0;
-  $("stage").addEventListener("wheel", (e) => { if (!viewer.open || $("panel").classList.contains("open") || Date.now() - wheelAt < 450 || Math.abs(e.deltaY) < 8) return; wheelAt = Date.now(); show(viewer.idx + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
+  $("stage").addEventListener("wheel", (e) => { if (e.target.closest && e.target.closest(".s-text.sum")) { setPaused(true); return; } if (!viewer.open || $("panel").classList.contains("open") || Date.now() - wheelAt < 450 || Math.abs(e.deltaY) < 8) return; wheelAt = Date.now(); show(viewer.idx + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
   $("v-x").onclick = closeViewer;
   // כפתור עצירה / המשך (גם רווח במקלדת, או לחיצה ארוכה על המסך)
   document.addEventListener("click", (e) => {
@@ -968,6 +968,7 @@
 
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button, a, .panel, #bars, #qlist")) return;
+    if (e.target.closest(".s-text.sum")) { downAt = 0; setPaused(true); return; }
     downAt = Date.now(); downY = e.clientY; downX = e.clientX; held = false;
     holdTimer = setTimeout(() => { held = true; setPaused(true); }, 200);
   });
