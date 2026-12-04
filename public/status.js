@@ -171,7 +171,7 @@
 
   function updateBadge() {
     const unread = recentOnly(articles).filter((a) => !seen.has(sk(a)) && !isMuted(a)).length;
-    setUnreadBadge(unread);
+    setUnreadBadge(viewer.open ? 0 : unread);
   }
 
   // ---------- ערוצים ----------
@@ -376,6 +376,7 @@
     if (!seq.length) return;
     viewer.seq = seq;
     viewer.open = true;
+    updateBadge();
     $("viewer").classList.add("open");
     document.body.style.overflow = "hidden";
     $("bars").innerHTML = seq.map(() => "<i><b></b></i>").join("");
@@ -471,6 +472,7 @@
   function closeViewer() {
     setWide(false);
     viewer.open = false;
+    updateBadge();
     cancelAnimationFrame(viewer.raf);
     $("viewer").classList.remove("open");
     $("panel").classList.remove("open");
