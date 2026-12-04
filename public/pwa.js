@@ -3,6 +3,14 @@
 (function () {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    // גרסה חדשה של האתר נטענת מיד, בלי שהגולש יצטרך לרענן ידנית (רק כשהצופה סגור)
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController) { hadController = true; return; }
+      const v = document.getElementById("viewer");
+      if (v && v.classList.contains("open")) return;
+      location.reload();
+    });
   }
 
   const btn = document.getElementById("install");
