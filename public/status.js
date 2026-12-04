@@ -683,7 +683,7 @@
     setupVideo(a);
     setupCaption();
     adaptHead();
-    { const z = $("v-zoom"); if (z) z.hidden = !($("s-media").querySelector("img, video")); }
+    { const z = $("v-zoom"); if (z) z.hidden = false; }
     if (yt) setupYt(); // סרטון מיוטיוב: מתנגן לבד, הפס מתקדם לפי הסרטון, ובסופו עוברים לסטטוס הבא
 
     $("s-foot").innerHTML = `
