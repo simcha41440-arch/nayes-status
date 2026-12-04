@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 
   try {
     const { slug, category, city, popular } = req.query;
-    const limit = Math.min(Number(req.query.limit) || 30, 60);
+    const limit = Math.min(Number(req.query.limit) || 30, 150);
 
     if (slug) {
       const one = (fields) => db().from("articles").select(fields).eq("slug", String(slug)).eq("status", "published").maybeSingle();
