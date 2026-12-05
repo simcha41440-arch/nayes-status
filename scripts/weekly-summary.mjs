@@ -25,7 +25,7 @@ if (top.length < 5) { console.log("אין מספיק ידיעות לסיכום."
 const lead = top.find((a) => a.video_url || a.image_url);
 const groups = new Map();
 for (const a of top) {
-  const k = (CATEGORIES[a.category] || {}).name || "כללי";
+  const k = CATEGORIES[a.category] || "כללי";
   (groups.get(k) || groups.set(k, []).get(k)).push(a);
 }
 const body = [...groups].map(([name, list]) => `${name}\n\n${list.map((a) => `${a.title}. ${a.summary || ""}`.trim()).join("\n\n")}`).join("\n\n");
