@@ -110,7 +110,10 @@ async function getJsonSafe(path) {
   for (let i = 0; i < 3; i++) {
     try {
       const j = await getJson(path);
-      try { localStorage.setItem(key, JSON.stringify(j).slice(0, 400000)); } catch {}
+      // שמירה לאופליין: רק הרשימה הראשית, עד 60 ידיעות (כדי לא לחרוג ממכסת האחסון); חיפושים לא נשמרים
+      if (!/[?&](q|before|after)=/.test(path)) {
+        try { localStorage.setItem(key, JSON.stringify(j.articles ? { ...j, articles: j.articles.slice(0, 60) } : j).slice(0, 900000)); } catch {}
+      }
       return j;
     } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
   }

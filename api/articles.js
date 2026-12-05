@@ -56,7 +56,7 @@ export default async function handler(req, res) {
     const limit = Math.min(Number(req.query.limit) || 30, 150);
 
     if (slug) {
-      const one = (fields) => db().from("articles").select(fields).eq("slug", String(slug)).eq("status", "published").maybeSingle();
+      const one = (fields) => db().from("articles").select(fields).eq("slug", String(slug)).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
       let { data, error } = await one(PUBLIC_FIELDS);
       if (isMissingColumn(error)) ({ data, error } = await one(PUBLIC_FIELDS_BASIC));
       if (error) throw error;
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       const from = new Date(Date.UTC(y - 1, m - 1, d) - 3 * 3600 * 1000).toISOString(); // חצות בישראל (בערך)
       const to = new Date(Date.UTC(y - 1, m - 1, d + 1) - 3 * 3600 * 1000).toISOString();
       const q = (fields) => db().from("articles").select(fields).eq("status", "published")
-        .gte("published_at", from).lt("published_at", to).order("score", { ascending: false, nullsFirst: false }).limit(10);
+        .gte("published_at", from).lt("published_at", to).lte("published_at", new Date().toISOString()).order("score", { ascending: false, nullsFirst: false }).limit(10);
       let { data, error } = await q(PUBLIC_FIELDS);
       if (isMissingColumn(error)) ({ data, error } = await q(PUBLIC_FIELDS_BASIC));
       if (error) throw error;
@@ -87,8 +87,11 @@ export default async function handler(req, res) {
     }
 
     const build = (fields) => {
-      let q = db().from("articles").select(fields).eq("status", "published");
+      let q = db().from("articles").select(fields).eq("status", "published").lte("published_at", new Date().toISOString());
 
+      // חיפוש טקסט חופשי בכותרת / תקציר / גוף (ניקוי תווים שמשבשים את תחביר הסינון)
+      const term = String(req.query.q || "").replace(/[,()%*\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (term) q = q.or(`title.ilike.%${term}%,summary.ilike.%${term}%,body.ilike.%${term}%`);
       if (category && CATEGORIES[category]) q = q.eq("category", category);
       if (city) q = q.eq("city", String(city));
       if (req.query.after) q = q.gt("published_at", String(req.query.after));
@@ -108,7 +111,7 @@ export default async function handler(req, res) {
 
     // מטמון קצר ב-CDN: עומס נמוך על המסד, ועדיין עדכני תוך פחות מדקה.
     // בדיקת "יש חדש?" (after) תמיד טרייה; רשימה רגילה נשמרת ב-CDN לזמן קצר
-    res.setHeader("Cache-Control", req.query.after ? "no-store" : "public, s-maxage=15, stale-while-revalidate=30");
+    res.setHeader("Cache-Control", req.query.after || req.query.q ? "no-store" : "public, s-maxage=15, stale-while-revalidate=30");
     res.status(200).json({ articles: data });
   } catch (err) {
     console.error(err);

@@ -702,3 +702,18 @@ html.pre-login .login-wall { visibility: visible; }
 .s-text.sum p.sum-lead { opacity: .8; }
 
 .bars.many { gap: 1px; }
+
+/* חיפוש: מסננים */
+.sfilters{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;max-width:640px;margin:0 auto}
+.sfilters select,.sfilters button{background:var(--card,#1f2c34);color:inherit;border:1px solid rgba(128,128,128,.35);border-radius:18px;padding:6px 12px;font:inherit;font-size:14px}
+.sfilters button{cursor:pointer}
+#search-results{max-width:640px;margin:0 auto}
+/* באנר "מה פספסתי" ומצב אופליין */
+.missed{display:block;width:calc(100% - 28px);margin:6px 14px;padding:11px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#ff5a36,#ff2d6f);color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-align:center}
+.offline-note{margin:6px 14px;padding:8px 12px;border-radius:12px;background:rgba(255,180,0,.16);color:#e8a500;font-size:14px;text-align:center}
+/* חלון קיצורי מקלדת */
+.kbd-help{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center}
+.kbd-help.open{display:flex}
+.kbd-help div{background:#1f2c34;color:#fff;border-radius:16px;padding:20px 26px;max-width:380px;width:88%;line-height:2}
+.kbd-help kbd{background:#33444e;border-radius:6px;padding:1px 8px;margin-inline-start:8px;font-family:inherit;font-size:13px}
+.kbd-help h3{margin:0 0 6px}

@@ -24,6 +24,8 @@
   <meta name="apple-mobile-web-app-title" content="נייעס סטטוס">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "נייעס סטטוס", "alternateName": ["נייעס", "Nayes Status", "Nayes", "סטטוס נייעס"], "url": "https://www.nayesstatus.com/", "inLanguage": "he"}, {"@type": "NewsMediaOrganization", "name": "נייעס סטטוס", "alternateName": ["נייעס", "Nayes Status"], "url": "https://www.nayesstatus.com/", "logo": "https://www.nayesstatus.com/icons/icon-512.png"}]}</script>
+  <link rel="preload" href="/fonts/rubik-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/rubik-hebrew-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/styles.css">
   <script src="/prefs.js"></script>
@@ -48,6 +50,8 @@
     </header>
 
     <div id="alerts"></div>
+    <div id="offline-note" class="offline-note" hidden>אין חיבור: מוצגים העדכונים האחרונים ששמרנו</div>
+    <button id="missed" class="missed" hidden></button>
     <h2 class="sec-h">סטטוס</h2>
     <div class="cards" id="cards"><div class="skeleton" style="width:100%;height:176px"></div></div>
 
@@ -78,7 +82,13 @@
   <div class="search" id="search" role="dialog" aria-label="חיפוש">
     <div class="search-bar">
       <button class="menu-btn" id="search-back" aria-label="חזרה"></button>
-      <input id="search-input" type="search" placeholder="חיפוש..." autocomplete="off">
+      <input id="search-input" type="search" placeholder="חיפוש בכל העדכונים..." autocomplete="off">
+    </div>
+    <div class="sfilters" id="sfilters">
+      <select id="s-cat" aria-label="ערוץ"></select>
+      <select id="s-date" aria-label="תאריך"><option value="0">כל הזמן</option><option value="1">24 שעות</option><option value="7">שבוע</option><option value="30">חודש</option></select>
+      <button type="button" id="s-play" hidden>▶ הפעלה</button>
+      <button type="button" id="s-share" hidden>🔗 שיתוף נושא</button>
     </div>
     <div id="search-results"></div>
   </div>

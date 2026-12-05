@@ -36,6 +36,7 @@
       <div class="set-sec">התראות</div>
       ${row({ id: "badge", ic: "badge", title: "סימון מבזקים חדשים", sub: "מספר על הלשונית בדפדפן ועל אייקון האפליקציה", toggle: true, checked: p.badge })}
       ${row({ id: "hotAlerts", ic: "bell", title: "התראה על מבזק דחוף", sub: "התראה קופצת כשמגיע מבזק דחוף, בזמן שהאתר פתוח", toggle: true, checked: p.hotAlerts })}
+      ${p.hotAlerts ? row({ id: "notifyCats", ic: "bell", title: "התראות גם מערוצים נבחרים", sub: (p.notifyCats || []).length ? p.notifyCats.map((k) => MUTABLE[k]).filter(Boolean).join(", ") : "רק מבזקים דחופים (ברירת מחדל)" }) : ""}
 
       <div class="set-sec">אישי</div>
       ${row({ id: "city", ic: "city", title: "העיר שלי", sub: `${p.city} · ערוץ אישי וזמני היום לפי העיר` })}
@@ -69,7 +70,9 @@
       }
       setPref("hotAlerts", e.target.checked);
       snack(e.target.checked ? "התראות על מבזקים דחופים הופעלו" : "ההתראות כובו");
+      render();
     };
+    if ($("notifyCats")) $("notifyCats").onclick = () => chooseMany("התראות גם מהערוצים", Object.fromEntries(Object.entries(MUTABLE).filter(([k]) => k !== "hot")), getPrefs().notifyCats || [], (v) => { setPref("notifyCats", v); render(); });
     $("city").onclick = () => choose("העיר שלי", Object.fromEntries(CITIES.map((c) => [c, c])), getPrefs().city, (v) => { setPref("city", v); render(); });
     $("theme").onclick = () => choose("ערכת נושא", THEMES, getPrefs().theme, (v) => { setPref("theme", v); render(); });
     $("font").onclick = () => choose("גודל טקסט", FONTS, getPrefs().font, (v) => { setPref("font", v); render(); });

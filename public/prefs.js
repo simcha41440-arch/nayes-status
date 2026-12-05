@@ -6,7 +6,7 @@ try {
   if (!localStorage.getItem("nayes_user") && /^\/(index|settings|send)?$/.test(location.pathname)) document.documentElement.classList.add("pre-login");
 } catch (e) {}
 
-const PREFS_DEFAULT = { theme: "dark", font: "m", speed: "normal", badge: true, hotAlerts: false, muted: [], city: "ירושלים", pinned: [], order: [] };
+const PREFS_DEFAULT = { theme: "dark", font: "m", speed: "normal", badge: true, hotAlerts: false, notifyCats: [], muted: [], city: "ירושלים", pinned: [], order: [] };
 
 function getPrefs() {
   try {

@@ -144,9 +144,15 @@ export default async function handler(req, res) {
       }
 
       case "publish": {
+        // פרסום מתוזמן: at = זמן עתידי (עד 14 יום). הידיעה "מתפרסמת" אבל מוסתרת עד אז.
+        const pubTime = (at) => {
+          const t = at ? Date.parse(at) : NaN;
+          const now = Date.now();
+          return new Date(Number.isFinite(t) && t > now && t < now + 14 * 864e5 ? t : now).toISOString();
+        };
         const { error } = await db()
           .from("articles")
-          .update({ status: "published", published_at: new Date().toISOString() })
+          .update({ status: "published", published_at: pubTime(body.at) })
           .eq("id", body.id);
         if (error) throw error;
         return res.status(200).json({ ok: true });

@@ -109,7 +109,9 @@
       try { reload = performance.getEntriesByType("navigation")[0]?.type === "reload"; } catch {}
       if (articles.find((x) => x.slug === slug)) openChannel("all", reload ? undefined : slug);
     }
-    if (new URLSearchParams(location.search).get("search")) openSearch();
+    const sp = new URLSearchParams(location.search);
+    if (sp.get("topic")) openSearch(sp.get("topic"));
+    else if (sp.get("search")) openSearch();
     setInterval(refresh, 60000);
     // "יש חדש?": בדיקה קלה כל 8 שניות כשהאתר פתוח לפני הקורא, כך שהנקודה האדומה מופיעה מיד בלי רענון
     setInterval(peek, 8000);
@@ -136,7 +138,8 @@
     const fresh = res.articles.filter((a) => knownSlugs && !knownSlugs.has(a.slug));
     articles = res.articles;
     knownSlugs = new Set(articles.map((a) => a.slug));
-    alertHot(fresh.filter((a) => a.is_breaking && !seen.has(sk(a)) && !isMuted(a)));
+    const nc = getPrefs().notifyCats || [];
+    alertHot(fresh.filter((a) => (a.is_breaking || nc.includes(a.category)) && !seen.has(sk(a)) && !isMuted(a)));
     announce();
     if (viewer.open) updateBadge();
     else renderHome();
@@ -149,8 +152,8 @@
     for (const a of list.slice(0, 3)) {
       const opts = { body: a.summary || "", icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: a.slug, data: { url: articleUrl(a) }, lang: "he", dir: "rtl" };
       try {
-        if (reg) await reg.showNotification(`דחוף: ${a.title}`, opts);
-        else new Notification(`דחוף: ${a.title}`, opts).onclick = () => { window.focus(); location.href = articleUrl(a); };
+        if (reg) await reg.showNotification(a.is_breaking ? `דחוף: ${a.title}` : a.title, opts);
+        else new Notification(a.is_breaking ? `דחוף: ${a.title}` : a.title, opts).onclick = () => { window.focus(); location.href = articleUrl(a); };
       } catch {}
     }
   }
@@ -308,37 +311,106 @@
       };
     }
     updateBadge();
+    paintMissed();
 
     document.querySelectorAll("[data-ch]").forEach((b) => (b.onclick = () => openChannel(b.dataset.ch)));
     document.querySelectorAll("[data-ad]").forEach((b) => (b.onclick = () => openSeq([{ type: "ad", ad: ads[Number(b.dataset.ad)] }], 0)));
   }
 
   // ---------- חיפוש ----------
-  function openSearch() {
-    $("search").classList.add("open");
-    $("search-input").value = "";
-    renderResults("");
-    setTimeout(() => $("search-input").focus(), 50);
-  }
-  function closeSearch() { $("search").classList.remove("open"); }
-  $("search-btn").onclick = openSearch;
-  $("nav-search").onclick = openSearch;
-  $("search-back").onclick = closeSearch;
-  $("search-input").oninput = (e) => renderResults(e.target.value.trim());
 
-  function renderResults(q) {
-    const list = q
-      ? articles.filter((a) => `${a.title} ${a.summary || ""} ${(CATEGORIES[a.category] || {}).name || ""} ${a.city || ""}`.includes(q))
-      : articles.slice(0, 12);
-    $("search-results").innerHTML = `<div class="sec-h" style="font-size:14px;color:var(--muted)">${q ? `${list.length} תוצאות` : "עדכונים אחרונים"}</div>` +
+  // ---------- "מה פספסתי": אחרי היעדרות של כמה שעות, כפתור לצפייה בכל מה שלא נראה ----------
+  const LAST_KEY = "nayes_last_visit";
+  const prevVisit = (() => { try { return Number(localStorage.getItem(LAST_KEY)) || 0; } catch { return 0; } })();
+  const touchVisit = () => { try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch {} };
+  window.addEventListener("pagehide", touchVisit);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) touchVisit(); });
+  let missedDismissed = false;
+  function paintMissed() {
+    const b = $("missed");
+    if (!b) return;
+    const away = prevVisit && Date.now() - prevVisit > 3 * 3600 * 1000;
+    const list = recentOnly(articles).filter((a) => !seen.has(sk(a)) && !isMuted(a) && !/^summary-/.test(a.slug || ""));
+    if (!away || missedDismissed || viewer.open || list.length < 2) { b.hidden = true; return; }
+    const hrs = Math.round((Date.now() - prevVisit) / 3600000);
+    b.hidden = false;
+    b.textContent = `${list.length} עדכונים חדשים מאז ${hrs >= 24 ? "אתמול" : `לפני ${hrs} שעות`}: לחצו לצפייה`;
+    b.onclick = () => { missedDismissed = true; b.hidden = true; window.nayesStatus.openList(list); };
+  }
+  // מצב אופליין: הודעה קטנה כשאין חיבור (העדכונים האחרונים נשמרים במכשיר)
+  function paintOffline() { const n = $("offline-note"); if (n) n.hidden = navigator.onLine !== false; }
+  window.addEventListener("online", paintOffline);
+  window.addEventListener("offline", paintOffline);
+  paintOffline();
+
+  // ---------- חיפוש בכל העדכונים (שרת) + עמוד נושא ----------
+  let searchList = [];
+  let searchTimer = 0;
+  let searchSeq = 0;
+  function openSearch(term) {
+    $("search").classList.add("open");
+    $("search-input").value = typeof term === "string" ? term : "";
+    const sel = $("s-cat");
+    if (!sel.options.length) {
+      sel.innerHTML = `<option value="">כל הערוצים</option>` + Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join("");
+    }
+    runSearch();
+    if (!term) setTimeout(() => $("search-input").focus(), 50);
+  }
+  function closeSearch() {
+    $("search").classList.remove("open");
+    if (/[?&]topic=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  }
+  $("search-btn").onclick = () => openSearch();
+  $("nav-search").onclick = () => openSearch();
+  $("search-back").onclick = closeSearch;
+  $("search-input").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); };
+  $("s-cat").onchange = runSearch;
+  $("s-date").onchange = runSearch;
+  $("s-play").onclick = () => { if (searchList.length) { closeSearch(); window.nayesStatus.openList(searchList); } };
+  $("s-share").onclick = async () => {
+    const term = $("search-input").value.trim();
+    const url = `${location.origin}/?topic=${encodeURIComponent(term)}`;
+    try { if (navigator.share) await navigator.share({ title: `נייעס סטטוס: ${term}`, url }); else { await navigator.clipboard.writeText(url); $("s-share").textContent = "✓ הקישור הועתק"; setTimeout(() => ($("s-share").textContent = "🔗 שיתוף נושא"), 2000); } } catch {}
+  };
+
+  function localMatches(q, cat, days) {
+    const since = days ? Date.now() - days * 864e5 : 0;
+    return articles.filter((a) => (!q || `${a.title} ${a.summary || ""} ${a.body || ""} ${(CATEGORIES[a.category] || {}).name || ""} ${a.city || ""}`.includes(q))
+      && (!cat || a.category === cat) && (!since || Date.parse(a.published_at) > since));
+  }
+  async function runSearch() {
+    const q = $("search-input").value.trim(), cat = $("s-cat").value, days = Number($("s-date").value) || 0;
+    const my = ++searchSeq;
+    if (!q && !cat && !days) { paintResults(articles.slice(0, 12), "", false); return; }
+    paintResults(localMatches(q, cat, days), q, true); // מיד, מהמטמון המקומי
+    const params = { limit: 100 };
+    if (q) params.q = q;
+    if (cat) params.category = cat;
+    if (days) params.after = new Date(Date.now() - days * 864e5).toISOString();
+    const r = await api(params);
+    if (my !== searchSeq) return;
+    const list = (r.articles || []);
+    paintResults(list.length ? list : localMatches(q, cat, days), q, false);
+  }
+  function paintResults(list, q, loading) {
+    searchList = list;
+    const filtered = Boolean(q || $("s-cat").value || Number($("s-date").value));
+    $("s-play").hidden = !list.length;
+    $("s-share").hidden = !q;
+    $("search-results").innerHTML = `<div class="sec-h" style="font-size:14px;color:var(--muted)">${filtered ? `${list.length}${loading ? "+" : ""} תוצאות` : "עדכונים אחרונים"}</div>` +
       (list.length ? list.map((a) => {
         const key = a.is_breaking ? "hot" : a.category;
         return `<button class="chan" data-slug="${esc(a.slug)}">
           <div class="av plain" style="--s:46px"><span class="face ic" style="--ic:${COLORS[key] || COLORS.general}">${icon(key, 21, 1.7)}</span></div>
           <span class="mid"><b>${esc(a.title)}</b><span class="last">${esc(a.summary || "")}</span></span>
-          <span class="end"><span class="t">${esc(clock(a.published_at))}</span></span></button>`;
-      }).join("") : `<div class="empty">לא נמצאו עדכונים</div>`);
-    $("search-results").querySelectorAll("[data-slug]").forEach((b) => (b.onclick = () => { closeSearch(); openArticle(b.dataset.slug); }));
+          <span class="end"><span class="t">${esc(timeLabel(a.published_at))}</span></span></button>`;
+      }).join("") : `<div class="empty">${loading ? "מחפש..." : "לא נמצאו עדכונים"}</div>`);
+    $("search-results").querySelectorAll("[data-slug]").forEach((b) => (b.onclick = () => {
+      const i = searchList.findIndex((x) => x.slug === b.dataset.slug);
+      closeSearch();
+      if (filtered && searchList.length > 1) window.nayesStatus.openList(searchList, b.dataset.slug); else openArticle(b.dataset.slug);
+    }));
   }
 
   function openArticle(slug) {
@@ -992,6 +1064,25 @@
   });
   stage.addEventListener("pointercancel", () => { clearTimeout(holdTimer); downAt = 0; if (held) setPaused(false); });
 
+  // חלון עזרה לקיצורי מקלדת
+  const help = document.createElement("div");
+  help.className = "kbd-help";
+  help.innerHTML = `<div role="dialog" aria-label="קיצורי מקלדת"><h3>קיצורי מקלדת</h3>
+    <div><kbd>←</kbd> / <kbd>J</kbd> הבא</div><div><kbd>→</kbd> / <kbd>K</kbd> הקודם</div>
+    <div><kbd>רווח</kbd> השהיה / המשך</div><div><kbd>F</kbd> מסך מלא</div>
+    <div><kbd>↑</kbd> פתיחת הידיעה המלאה</div><div><kbd>Home</kbd> / <kbd>End</kbd> ראשון / אחרון</div>
+    <div><kbd>/</kbd> או <kbd>Ctrl+K</kbd> חיפוש</div><div><kbd>Esc</kbd> סגירה</div><div><kbd>?</kbd> חלון זה</div></div>`;
+  help.onclick = () => help.classList.remove("open");
+  document.body.appendChild(help);
+  document.addEventListener("keydown", (e) => {
+    const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (help.classList.contains("open")) { help.classList.remove("open"); e.preventDefault(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "?") { help.classList.add("open"); return; }
+    if (e.key === "/" && !viewer.open) { e.preventDefault(); openSearch(); return; }
+    if ((e.key === "f" || e.key === "F" || e.key === "ב") && viewer.open) { e.preventDefault(); setWide(!$("viewer").classList.contains("wide")); return; }
+  });
   document.addEventListener("keydown", (e) => {
     if (!viewer.open) return;
     if ($("lb") && $("lb").classList.contains("open")) {

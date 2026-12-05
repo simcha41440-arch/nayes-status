@@ -281,7 +281,8 @@
           <label>טקסט נוסף (לא חובה)</label><textarea id="qBody" placeholder="פירוט נוסף, אם צריך"></textarea>
           <label>ערוץ</label><select id="qCat">${Object.entries(cats).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
           <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="qSound" checked> סרטון עם קול</label>
-          <button class="btn send" id="qSend">פרסום עכשיו</button>
+          <label>תזמון (לא חובה)</label><input type="datetime-local" id="qAt" style="width:100%">
+          <button class="btn send" id="qSend">פרסום</button>
           <p class="msg" id="qMsg"></p>
         </div>
         <div class="qpv" aria-label="תצוגה מקדימה">
@@ -351,8 +352,10 @@
           }
         }
         if (!ok) { say("העדכון נשמר בלשונית \"ממתינים\" ולא פורסם, כי המדיה לא אושרה."); btn.disabled = false; return; }
-        await call("publish", { id: r.id });
-        say("פורסם ✓ ", true);
+        const atv = $("qAt").value ? new Date($("qAt").value).toISOString() : undefined;
+        await call("publish", { id: r.id, at: atv });
+        say(atv && Date.parse(atv) > Date.now() ? "מתוזמן ✓ יופיע ב-" + new Date(atv).toLocaleString("he-IL") : "פורסם ✓ ", true);
+        $("qAt").value = "";
         const a = document.createElement("a"); a.href = "/article/" + r.slug; a.target = "_blank"; a.textContent = "לצפייה בעדכון"; $("qMsg").appendChild(a);
         file = null; $("qFile").value = ""; ["qTitle", "qSum", "qBody"].forEach((id) => ($(id).value = "")); paint();
         $("qpMedia").textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור, או הדביקו תמונה עם Ctrl+V";
