@@ -380,6 +380,7 @@
     $("viewer").classList.add("open");
     document.body.style.overflow = "hidden";
     $("bars").innerHTML = seq.map(() => "<i><b></b></i>").join("");
+    $("bars").classList.toggle("many", seq.length > 20);
     renderSide();
     show(start);
   }

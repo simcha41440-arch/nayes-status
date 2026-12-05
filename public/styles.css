@@ -700,3 +700,5 @@ html.pre-login .login-wall { visibility: visible; }
 .s-text.sum h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 700; letter-spacing: .02em; color: #9fe3c6; border-bottom: 1px solid rgba(255,255,255,.18); padding-bottom: 4px; }
 .s-text.sum p { font-size: clamp(16px, 4.2vw, 19px); line-height: 1.5; margin: 0 0 9px; }
 .s-text.sum p.sum-lead { opacity: .8; }
+
+.bars.many { gap: 1px; }
