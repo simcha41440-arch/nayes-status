@@ -101,6 +101,8 @@ if (bump) {
   if (!data || !data.length) throw new Error("לא נמצא מבזק מתאים");
   targetSlug = data[0].slug; console.log(`נמצא: ${data[0].title} (${targetSlug})`);
 }
+const forced = targetSlug && targetSlug.startsWith("new:") ? targetSlug.slice(4) : "";
+if (forced) targetSlug = "";
 if (targetSlug) { // עדכון מבזק קיים
   const { error } = await db().from("articles").update({ title: POST_TITLE.slice(0, 120), summary: POST_SUMMARY.slice(0, 600), body: POST_BODY || null, ...media, ...(POST_CATEGORY && POST_CATEGORY !== "general" ? { category: POST_CATEGORY } : {}), ...(bump ? { published_at: new Date().toISOString() } : {}) })
     .eq("slug", targetSlug);
@@ -108,7 +110,7 @@ if (targetSlug) { // עדכון מבזק קיים
   console.log(`עודכן: ${targetSlug}`);
   process.exit(0);
 }
-const slug = makeSlug();
+const slug = forced || makeSlug();
 const { error } = await db().from("articles").insert({
   slug, status: "published", published_at: process.env.POST_AT || new Date(Date.now() - 3 * 60000).toISOString(),
   title: POST_TITLE.slice(0, 120), summary: POST_SUMMARY.slice(0, 600), body: POST_BODY || null,
