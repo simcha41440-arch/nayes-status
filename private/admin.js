@@ -275,7 +275,7 @@
     panel.innerHTML = `
       <div class="qp">
         <div class="box">
-          <label class="drop" id="qDrop"><input type="file" id="qFile" accept="image/*,video/*" hidden><span id="qDropT">📎 לחצו כדי לבחור תמונה או סרטון</span></label>
+          <label class="drop" id="qDrop"><input type="file" id="qFile" accept="image/*,video/*" hidden><span id="qDropT">📎 לחצו כדי לבחור, או הדביקו תמונה עם Ctrl+V</span></label>
           <label>כותרת</label><input type="text" id="qTitle" maxlength="120" placeholder="כותרת קצרה">
           <label>כיתוב</label><textarea id="qSum" maxlength="600" placeholder="הטקסט שיופיע מתחת לתמונה"></textarea>
           <label>טקסט נוסף (לא חובה)</label><textarea id="qBody" placeholder="פירוט נוסף, אם צריך"></textarea>
@@ -297,11 +297,11 @@
       $("qpSum").textContent = $("qSum").value || "הכיתוב יופיע כאן";
     };
     ["qTitle", "qSum"].forEach((id) => $(id).addEventListener("input", paint));
-    $("qFile").addEventListener("change", (e) => {
-      file = e.target.files[0] || null;
+    const setFile = (f) => {
+      file = f || null;
       if (objUrl) URL.revokeObjectURL(objUrl);
       const md = $("qpMedia");
-      if (!file) { md.textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור תמונה או סרטון"; return; }
+      if (!file) { md.textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור, או הדביקו תמונה עם Ctrl+V"; return; }
       objUrl = URL.createObjectURL(file);
       md.innerHTML = "";
       const isVid = /^video\//.test(file.type);
@@ -310,7 +310,27 @@
       if (isVid) { el.muted = true; el.controls = true; el.playsInline = true; }
       md.appendChild(el);
       $("qDrop").classList.add("has");
-      $("qDropT").textContent = "✓ " + file.name + " (לחיצה להחלפה)";
+      $("qDropT").textContent = "✓ " + (file.name || "תמונה מהלוח") + " (לחיצה להחלפה)";
+    };
+    $("qFile").addEventListener("change", (e) => setFile(e.target.files[0]));
+    // הדבקה עם Ctrl+V (תמונה מהלוח) וגרירת קובץ לתיבה
+    const onPaste = (e) => {
+      if (!$("qFile")) return document.removeEventListener("paste", onPaste);
+      const f = [...(e.clipboardData?.files || [])].find((x) => /^(image|video)\//.test(x.type));
+      if (!f) return;
+      e.preventDefault();
+      setFile(f);
+      say("התמונה הודבקה ✓", true);
+    };
+    if (window.__qpPaste) document.removeEventListener("paste", window.__qpPaste);
+    window.__qpPaste = onPaste;
+    document.addEventListener("paste", onPaste);
+    $("qDrop").addEventListener("dragover", (e) => e.preventDefault());
+    $("qDrop").addEventListener("drop", (e) => {
+      const f = [...(e.dataTransfer?.files || [])].find((x) => /^(image|video)\//.test(x.type));
+      if (!f) return;
+      e.preventDefault();
+      setFile(f);
     });
     $("qSend").addEventListener("click", async (e) => {
       const btn = e.target;
@@ -335,7 +355,7 @@
         say("פורסם ✓ ", true);
         const a = document.createElement("a"); a.href = "/article/" + r.slug; a.target = "_blank"; a.textContent = "לצפייה בעדכון"; $("qMsg").appendChild(a);
         file = null; $("qFile").value = ""; ["qTitle", "qSum", "qBody"].forEach((id) => ($(id).value = "")); paint();
-        $("qpMedia").textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור תמונה או סרטון";
+        $("qpMedia").textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור, או הדביקו תמונה עם Ctrl+V";
       } catch (err) { say(err.message); }
       btn.disabled = false;
     });
