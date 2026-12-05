@@ -158,6 +158,23 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      case "quickPost": {
+        const title = String(body.title || "").trim().slice(0, 120);
+        const summary = String(body.summary || "").trim().slice(0, 600);
+        if (!title || !summary) return res.status(400).json({ error: "כותרת וטקסט הם שדות חובה" });
+        const category = CATEGORIES[body.category] ? body.category : "general";
+        const { data, error } = await db()
+          .from("articles")
+          .insert({
+            slug: makeSlug(), title, summary, body: String(body.body || "").trim() || null,
+            category, score: 7, source_name: "מערכת נייעס סטטוס", status: "pending",
+          })
+          .select("id,slug")
+          .single();
+        if (error) throw error;
+        return res.status(200).json({ id: data.id, slug: data.slug });
+      }
+
       case "compose": {
         const text = String(body.text || "").trim();
         if (text.length < 20) {

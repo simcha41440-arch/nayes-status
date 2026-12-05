@@ -13,7 +13,7 @@
   const TOKEN_KEY = "nayes_admin_token";
   let token = null;
   try { token = localStorage.getItem(TOKEN_KEY); } catch {}
-  let tab = "pending";
+  let tab = "quick";
 
   const $ = (id) => document.getElementById(id);
 
@@ -130,6 +130,7 @@
 
   async function load() {
     const panel = $("panel");
+    if (tab === "quick") return renderQuick(panel);
     if (tab === "compose") return renderCompose(panel);
     if (tab === "ads") return renderAds(panel);
     if (tab === "messages") return renderMessages(panel);
@@ -266,6 +267,78 @@
     });
 
     return el;
+  }
+
+  // ---------- פרסום מהיר: מדיה + כיתוב + תצוגה מקדימה + כפתור אחד ----------
+  function renderQuick(panel) {
+    const cats = { general: "חדשות", politics: "פוליטי", community: "קהילה", torah: "עולם התורה", economy: "כלכלה", consumer: "צרכנות", local: "בעיר", health: "בריאות", world: "עולם", tech: "טכנולוגיה", weather: "מזג אוויר", musicbox: "מוזיקה" };
+    panel.innerHTML = `
+      <div class="qp">
+        <div class="box">
+          <label class="drop" id="qDrop"><input type="file" id="qFile" accept="image/*,video/*" hidden><span id="qDropT">📎 לחצו כדי לבחור תמונה או סרטון</span></label>
+          <label>כותרת</label><input type="text" id="qTitle" maxlength="120" placeholder="כותרת קצרה">
+          <label>כיתוב</label><textarea id="qSum" maxlength="600" placeholder="הטקסט שיופיע מתחת לתמונה"></textarea>
+          <label>טקסט נוסף (לא חובה)</label><textarea id="qBody" placeholder="פירוט נוסף, אם צריך"></textarea>
+          <label>ערוץ</label><select id="qCat">${Object.entries(cats).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="qSound" checked> סרטון עם קול</label>
+          <button class="btn send" id="qSend">פרסום עכשיו</button>
+          <p class="msg" id="qMsg"></p>
+        </div>
+        <div class="qpv" aria-label="תצוגה מקדימה">
+          <div class="hd"><span class="av">נ</span><span>נייעס סטטוס · עכשיו</span></div>
+          <div class="md" id="qpMedia">אין מדיה</div>
+          <div class="tx"><b id="qpTitle">הכותרת תופיע כאן</b><p id="qpSum">הכיתוב יופיע כאן</p></div>
+        </div>
+      </div>`;
+    let file = null, objUrl = "";
+    const say = (t, good) => { const m = $("qMsg"); m.className = "msg " + (good ? "good" : "bad"); m.textContent = t; };
+    const paint = () => {
+      $("qpTitle").textContent = $("qTitle").value || "הכותרת תופיע כאן";
+      $("qpSum").textContent = $("qSum").value || "הכיתוב יופיע כאן";
+    };
+    ["qTitle", "qSum"].forEach((id) => $(id).addEventListener("input", paint));
+    $("qFile").addEventListener("change", (e) => {
+      file = e.target.files[0] || null;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+      const md = $("qpMedia");
+      if (!file) { md.textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור תמונה או סרטון"; return; }
+      objUrl = URL.createObjectURL(file);
+      md.innerHTML = "";
+      const isVid = /^video\//.test(file.type);
+      const el = document.createElement(isVid ? "video" : "img");
+      el.src = objUrl;
+      if (isVid) { el.muted = true; el.controls = true; el.playsInline = true; }
+      md.appendChild(el);
+      $("qDrop").classList.add("has");
+      $("qDropT").textContent = "✓ " + file.name + " (לחיצה להחלפה)";
+    });
+    $("qSend").addEventListener("click", async (e) => {
+      const btn = e.target;
+      const title = $("qTitle").value.trim(), summary = $("qSum").value.trim();
+      if (!title || !summary) return say("צריך כותרת וכיתוב");
+      if (!file && !confirm("אין תמונה או סרטון. לפרסם רק טקסט?")) return;
+      btn.disabled = true;
+      try {
+        say("יוצר את העדכון...", true);
+        const r = await call("quickPost", { title, summary, body: $("qBody").value, category: $("qCat").value });
+        let ok = true;
+        if (file) {
+          if (/^video\//.test(file.type)) ok = Boolean(await uploadVideo({ id: r.id }, file, $("qSound").checked, say));
+          else {
+            say("בודק את התמונה...", true);
+            const img = await call("setImage", { id: r.id, file: await readImageFile(file) });
+            if (!img.approved) { ok = false; say("התמונה נפסלה: " + img.reason); }
+          }
+        }
+        if (!ok) { say("העדכון נשמר בלשונית \"ממתינים\" ולא פורסם, כי המדיה לא אושרה."); btn.disabled = false; return; }
+        await call("publish", { id: r.id });
+        say("פורסם ✓ ", true);
+        const a = document.createElement("a"); a.href = "/article/" + r.slug; a.target = "_blank"; a.textContent = "לצפייה בעדכון"; $("qMsg").appendChild(a);
+        file = null; $("qFile").value = ""; ["qTitle", "qSum", "qBody"].forEach((id) => ($(id).value = "")); paint();
+        $("qpMedia").textContent = "אין מדיה"; $("qDrop").classList.remove("has"); $("qDropT").textContent = "📎 לחצו כדי לבחור תמונה או סרטון";
+      } catch (err) { say(err.message); }
+      btn.disabled = false;
+    });
   }
 
   function renderCompose(panel) {
@@ -428,12 +501,13 @@
     say(`בודק ${frames.length} פריימים... (כחצי דקה)`, true);
     const type = file.type || "video/mp4";
     const r = await call("checkVideo", { frames, type });
-    if (!r.approved) { say("הסרטון נפסל: " + r.reason); return; }
+    if (!r.approved) { say("הסרטון נפסל: " + r.reason); return false; }
     say("הסרטון אושר. מעלה...", true);
     const up = await fetch(r.uploadUrl, { method: "PUT", headers: { "Content-Type": type, "x-upsert": "false" }, body: file });
     if (!up.ok) throw new Error(`ההעלאה נכשלה (${up.status})`);
     await call("attachVideo", { id: a.id, name: r.name, approval: r.approval, poster: r.posterUrl, sound });
     say("הסרטון עלה ונשמר ✓", true);
+    return true;
   }
 
   // ---------- פרסומות ----------

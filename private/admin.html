@@ -55,6 +55,23 @@
     .compose { background: var(--bg); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); }
     .compose textarea { min-height: 220px; }
     .compose .row2 { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+    .qp { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+    @media (max-width: 760px) { .qp { grid-template-columns: 1fr; } }
+    .qp .box { background: var(--bg); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
+    .qp label { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 4px; }
+    .qp input[type=text], .qp textarea, .qp select { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+    .qp textarea { min-height: 110px; line-height: 1.6; }
+    .qp .drop { display: block; border: 2px dashed var(--line); border-radius: 10px; padding: 22px 12px; text-align: center; cursor: pointer; font-weight: 800; color: var(--muted); }
+    .qp .drop.has { border-style: solid; color: var(--ink); }
+    .qp .send { width: 100%; font-size: 19px; padding: 14px; margin-top: 16px; background: #13803d; }
+    .qpv { background: #0e1520; color: #fff; border-radius: 16px; overflow: hidden; position: sticky; top: 12px; font-family: var(--serif); }
+    .qpv .hd { display: flex; gap: 8px; align-items: center; padding: 12px; font-size: 13px; opacity: .9; }
+    .qpv .hd .av { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 800; }
+    .qpv .md { background: #000; min-height: 160px; display: grid; place-items: center; color: #667; font-size: 14px; }
+    .qpv .md img, .qpv .md video { width: 100%; max-height: 340px; object-fit: contain; display: block; }
+    .qpv .tx { padding: 14px 16px 20px; }
+    .qpv .tx b { display: block; font-size: 20px; line-height: 1.35; margin-bottom: 8px; }
+    .qpv .tx p { margin: 0; font-size: 15px; line-height: 1.55; opacity: .92; white-space: pre-wrap; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -80,7 +97,8 @@
 
   <div id="app" class="hidden">
     <div class="tabs">
-      <button class="tab on" data-tab="pending">ממתינים <span class="n" id="count">0</span></button>
+      <button class="tab on" data-tab="quick">⚡ פרסום מהיר</button>
+      <button class="tab" data-tab="pending">ממתינים <span class="n" id="count">0</span></button>
       <button class="tab" data-tab="published">פורסמו</button>
       <button class="tab" data-tab="compose">✍️ מבזק מהודעה</button>
       <button class="tab" data-tab="ads">📣 פרסומות</button>
