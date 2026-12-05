@@ -1,7 +1,7 @@
 // Service worker: שומר את קבצי האתר במטמון כדי שייפתח מהר, גם כשהחיבור חלש.
 // מבזקים ומודעות תמיד נטענים מהרשת (ורק אם אין רשת, מהעותק האחרון).
 
-const VERSION = "nayes-v95";
+const VERSION = "nayes-v96";
 const MEDIA = "nayes-media"; // תמונות של העדכונים האחרונים: נשמרות לצפייה בלי חיבור
 const SHELL = [
   "/", "/index.html", "/styles.css", "/common.js", "/prefs.js", "/status.js", "/pwa.js",

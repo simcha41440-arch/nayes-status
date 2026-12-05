@@ -76,6 +76,12 @@ async function historyApi(req, res) {
     const days = (RANGES[range] || RANGES["1mo"])[2];
     const d = await fetch(`https://api.coingecko.com/api/v3/coins/${c[0]}/market_chart?vs_currency=ils&days=${days}`, { headers: UA }).then((r) => r.json()).catch(() => ({}));
     points = d.prices || [];
+    // CoinGecko מגביל קצב לפעמים: גיבוי מ-Yahoo (מטבע-דולר) כפול שער הדולר
+    if (!points.length) {
+      const [usd, ils] = await Promise.all([series(`${c[2]}-USD`, range).catch(() => []), series(FIAT[0][3], "5d").catch(() => [])]);
+      const k = ils.length ? ils[ils.length - 1][1] * FIAT[0][4] : 0;
+      if (usd.length && k) points = usd.map(([t, v]) => [t, v * k]);
+    }
   }
   // דילול: עד כ-240 נקודות
   const step = Math.max(1, Math.ceil(points.length / 240));

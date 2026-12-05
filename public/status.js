@@ -776,7 +776,7 @@
     $("panel").innerHTML = `
       <div class="quick">${QUICK.map((e) => `<button class="${myRx[a.slug] === e ? "mine" : ""}" data-e="${e}" aria-label="${e}">${emo(e)}</button>`).join("")}</div>
       ${paragraphs.length || a.source_name || a.image_credit ? `<div class="details">
-        ${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
+        ${paragraphs.map((p) => `<p>${esc(p).replace(/https:\/\/[^\s<"]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer" dir="ltr" style="color:#53bdeb;text-decoration:underline;word-break:break-all">${u.replace(/^https:\/\/(www\.)?/, "")}</a>`)}</p>`).join("")}
         ${a.source_name ? `<div class="src">מקור: ${esc(a.source_name)}</div>` : ""}
         ${a.image_credit ? `<div class="src" style="opacity:.6;font-size:12px">${esc(a.image_credit)}</div>` : ""}
       </div>` : ""}
