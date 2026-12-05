@@ -104,7 +104,7 @@ if (bump) {
 const forced = targetSlug && targetSlug.startsWith("new:") ? targetSlug.slice(4) : "";
 if (forced) targetSlug = "";
 if (targetSlug) { // עדכון מבזק קיים
-  const { error } = await db().from("articles").update({ title: POST_TITLE.slice(0, 120), summary: POST_SUMMARY.slice(0, 600), body: POST_BODY || null, ...media, ...(POST_CATEGORY && POST_CATEGORY !== "general" ? { category: POST_CATEGORY } : {}), ...(bump ? { published_at: new Date().toISOString() } : {}) })
+  const { error } = await db().from("articles").update({ title: POST_TITLE.slice(0, 120), summary: POST_SUMMARY.slice(0, 600), body: POST_BODY || null, ...media, ...(POST_CATEGORY && POST_CATEGORY !== "general" ? { category: POST_CATEGORY } : {}), ...(bump ? { published_at: new Date().toISOString() } : process.env.POST_AT ? { published_at: process.env.POST_AT } : {}) })
     .eq("slug", targetSlug);
   if (error) throw error;
   console.log(`עודכן: ${targetSlug}`);
