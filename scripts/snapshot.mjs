@@ -5,7 +5,7 @@ const OUT = process.argv[2] || "snapshot";
 await mkdir(OUT, { recursive: true });
 const MEDIA = `${process.env.SUPABASE_URL}/storage/v1/object/public/media/`;
 const abs = (u) => (u && u.startsWith("/media/") ? MEDIA + u.slice(7) : u);
-const { data, error } = await db().from("articles").select(PUBLIC_FIELDS).eq("status", "published").order("published_at", { ascending: false }).limit(400);
+const { data, error } = await db().from("articles").select(PUBLIC_FIELDS).eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(400);
 if (error) throw error;
 const articles = data.map((a) => ({ ...a, image_url: abs(a.image_url), video_url: abs(a.video_url) }));
 await writeFile(`${OUT}/articles.json`, JSON.stringify(articles));
