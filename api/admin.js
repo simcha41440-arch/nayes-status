@@ -1,10 +1,11 @@
 import { db, makeSlug } from "./_lib/db.js";
 import {
   checkPassword, issueToken, verifyToken, tokenFromRequest, deviceFromRequest, deviceHash,
-  signApproval, checkApproval, issueProfile, checkProfile, checkUserSession, issueAdminCookie,
+  signApproval, checkApproval, newCode, issueProfile, checkProfile, checkUserSession, issueAdminCookie,
 } from "./_lib/auth.js";
 import { writeArticle } from "./_lib/ai.js";
 import { fetchImage, decodeDataUrl, checkAndStore, checkVideoFrames, createVideoUpload, isStoredName } from "./_lib/media.js";
+import { mailOwner } from "./_lib/mailer.js";
 import { CATEGORIES } from "./_lib/config.js";
 import { getState, setState, getReactionLog } from "./_lib/state.js";
 
@@ -80,6 +81,22 @@ export default async function handler(req, res) {
         return res.status(429).json({ error: msg });
       }
       return res.status(200).json({ sent: true });
+    }
+
+    // אישור מכשיר בקוד חד-פעמי במייל (לדומיינים נוספים של אותו אתר, בלי תלות בכתובת החזרה של Supabase)
+    if (action === "sendProfileCode") {
+      if (!ownerEmail) return res.status(400).json({ error: "המייל של בעל האתר לא הוגדר" });
+      if (tooManyAttempts(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות. נסה שוב בעוד רבע שעה." });
+      const code = newCode();
+      const ok = await mailOwner({ subject: "קוד כניסה לניהול", text: `קוד הכניסה לעמוד הניהול: ${code}\nבתוקף ל-10 דקות. אם לא ביקשת, התעלם.` }).catch(() => false);
+      if (!ok) return res.status(500).json({ error: "שליחת הקוד נכשלה" });
+      return res.status(200).json({ ticket: signApproval(`pcode:${code}`, 10) });
+    }
+    if (action === "verifyProfileCode") {
+      if (tooManyAttempts(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות. נסה שוב בעוד רבע שעה." });
+      const code = String(body.code || "").replace(/\D/g, "");
+      if (code.length !== 6 || !checkApproval(`pcode:${code}`, body.ticket)) return res.status(403).json({ error: "הקוד שגוי או פג תוקף" });
+      return res.status(200).json({ profile: issueProfile() });
     }
 
     if (action === "verifyProfile") {
