@@ -143,5 +143,11 @@
     "api/adminpage.js": {
       "includeFiles": "private/**"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/state?digest=1",
+      "schedule": "0 4 * * *"
+    }
+  ]
 }

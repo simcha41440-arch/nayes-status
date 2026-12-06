@@ -66,7 +66,7 @@ export default async function handler(req, res) {
           await db().from("users").update({ name, last_seen: new Date().toISOString() }).eq("id", au.id);
         }
         // מייל למנהל על כל התחברות (משתמש חדש, או משתמש קיים ממכשיר חדש)
-        mailOwner({
+        await mailOwner({
           subject: existing ? `נייעס סטטוס: ${name} התחבר ממכשיר נוסף` : `נייעס סטטוס: משתמש חדש נרשם: ${name}`,
           text: `${existing ? "התחברות ממכשיר נוסף" : "משתמש חדש"}\nשם: ${name}\nמייל: ${au.email}\nמכשיר: ${device(ua)}\nזמן: ${new Date().toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}\n\nכל המשתמשים והכניסות: בלוח הבקרה, בלשונית "משתמשים".`,
         }).catch((e) => console.error("mail", e.message));
@@ -106,11 +106,11 @@ export default async function handler(req, res) {
         const topic = TOPICS[body.topic] ? body.topic : "message";
         const { error } = await db().from("messages").insert({ topic, name: u.name || u.email, email: u.email, body: text, user_id: u.id });
         if (error) throw error;
-        mailOwner({
+        await mailOwner({
           replyTo: u.email,
           subject: `נייעס סטטוס: ${TOPICS[topic]} מאת ${u.name || u.email}`,
           text: `${TOPICS[topic]} מאת ${u.name} (${u.email}):\n\n${text}\n\n(אפשר לענות מלוח הבקרה, בלשונית "פניות")`,
-        }).catch(() => {});
+        }).catch((e) => console.error("mail", e.message));
         return res.status(200).json({ ok: true });
       }
 
@@ -151,7 +151,7 @@ export default async function handler(req, res) {
           body: `${text}\n\n@@media ${JSON.stringify(meta)}`,
         });
         if (error) throw error;
-        mailOwner({ replyTo: u.email, subject: `נייעס סטטוס: ${media.video ? "סרטון" : "תמונה"} חדש מ${credit}`, text: `${text}\n\nקרדיט: ${credit}\nנשלח על ידי ${u.name} (${u.email})\n\nלפרסום: לוח הבקרה, לשונית "פניות".` }).catch(() => {});
+        await mailOwner({ replyTo: u.email, subject: `נייעס סטטוס: ${media.video ? "סרטון" : "תמונה"} חדש מ${credit}`, text: `${text}\n\nקרדיט: ${credit}\nנשלח על ידי ${u.name} (${u.email})\n\nלפרסום: לוח הבקרה, לשונית "פניות".` }).catch((e) => console.error("mail", e.message));
         return res.status(200).json({ approved: true });
       }
 
