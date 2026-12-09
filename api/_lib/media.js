@@ -45,6 +45,15 @@ export async function checkAndStore({ buffer, type }, want) {
   return { ...check, url: `/media/${name}` };
 }
 
+// תמונה שהעלה בעל האתר בעצמו, באישורו המפורש (9.12) — בלי בדיקת AI; רק מהסקריפטים של המנהל
+export async function storeUnchecked({ buffer, type }) {
+  if (buffer.length > MAX_BYTES) throw new Error("התמונה גדולה מדי (עד 4MB)");
+  const name = newName(TYPES[type]);
+  const { error } = await db().storage.from(BUCKET).upload(name, buffer, { contentType: type, upsert: false });
+  if (error) throw error;
+  return { approved: true, url: `/media/${name}` };
+}
+
 // ---------- סרטונים ----------
 // הדפדפן של המנהל שולף פריימים מהסרטון ושולח אותם לבדיקה. רק אם כולם עברו,
 // השרת נותן כתובת העלאה חד-פעמית, והסרטון עולה ישר לאחסון.
