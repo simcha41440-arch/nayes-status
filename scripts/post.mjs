@@ -40,10 +40,14 @@ async function loadUsed() {
 }
 const PEOPLE_RE = /\b(woman|women|girl|girls|female|lady|ladies|child|children|kid|kids|baby|family|couple|audience|crowd|selfie)\b/i; // גברים מותרים; נשים/ילדים/קהל נפסלים כבר בשם הקובץ, ובדיקת ה-AI פוסלת כל אישה
 const ANIMAL_RE = /\b(cat|cats|kitten|dog|dogs|pet|animal|animals|bird|birds|horse|cow)\b/i;
-async function commons(spec, anyYear = process.env.POST_HISTORIC === "1", allowDup = false) {
+// קודם לפי רלוונטיות; אם הכול ישן או נפסל, חיפוש שני מהחדש לישן
+async function commons(spec, ...rest) {
+  try { return await commonsBy("relevance", spec, ...rest); } catch { return await commonsBy("create_timestamp_desc", spec, ...rest); }
+}
+async function commonsBy(sort, spec, anyYear = process.env.POST_HISTORIC === "1", allowDup = false) {
   const [q, must = "", want = ""] = spec.slice(8).split("|").map((x) => x.trim());
   const UA = { "User-Agent": "NayesStatus/1.0 (news site; contact via site)" };
-  const ask = () => fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=50&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=1080`, { headers: UA });
+  const ask = () => fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=50&gsrsort=${sort}&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=1080`, { headers: UA });
   let r = await ask();
   // ויקישיתוף מגביל קצב: ממתינים כמה שביקש (עד דקה) ומנסים פעם אחת נוספת
   if (r.status === 429 || !/json/.test(r.headers.get("content-type") || "")) { await new Promise((ok) => setTimeout(ok, Math.min(Number(r.headers.get("retry-after")) || 30, 60) * 1000)); r = await ask(); }
