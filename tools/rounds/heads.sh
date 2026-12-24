@@ -5,11 +5,12 @@ for i in $(seq 1 9); do S=$(gh api "repos/simcha41440-arch/nayes-status/actions/
 rm -rf h; mkdir h; gh api repos/simcha41440-arch/nayes-status/actions/runs/${S%% *}/logs > h.zip && unzip -oq h.zip -d h && sed 's/^[0-9T:.-]*Z //' h/0_h.txt > h.txt; FROM=$2 python3 -I - <<'P'
 import re,os
 f=int(os.environ["FROM"]);src="";n=0;seen=set()
+ok=lambda x: x>=f or (f>=2000 and x<600)  # סבב שחוצה חצות
 bad="הורוסקופ|נטפליקס|כדורגל|כדורסל|שיווקי|מבצע|ynet מבזקים|אבו עלי"
 for l in open("h.txt",encoding="utf8"):
     if l.startswith("#####"): src=l.strip()[6:]; continue
     m=re.match(r"- (\d\d):(\d\d) (.*)",l)
-    if not m or int(m[1]+m[2])<f or not re.search("[א-ת]",l) or re.search(bad,src+l): continue
+    if not m or not ok(int(m[1]+m[2])) or not re.search("[א-ת]",l) or re.search(bad,src+l): continue
     t=re.sub(r"https?://\S+|\[תמונה.*|\[וידאו.*","",m[3])[:300]
     if t[:40] in seen: continue
     seen.add(t[:40]); n+=1
