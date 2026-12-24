@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const slug = String(req.query.slug || "");
     if (!shell) shell = await (await fetch(`${SITE}/index.html`)).text();
     const { data: a } = await db().from("articles")
-      .select("slug,title,summary,image_url,published_at,category").eq("slug", slug).eq("status", "published").maybeSingle();
+      .select("slug,title,summary,image_url,published_at,category").eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
     let html = shell;
     if (a) {
       const url = `${SITE}/article/${encodeURIComponent(a.slug)}`;

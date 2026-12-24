@@ -1,0 +1,17 @@
+# usage: heads.sh HOURS FROM(HHMM israel)
+cd "$(mktemp -d)"
+gh api -X POST repos/simcha41440-arch/nayes-status/actions/workflows/headlines.yml/dispatches -f ref=main -f "inputs[hours]=$1"; sleep 12
+for i in $(seq 1 9); do S=$(gh api "repos/simcha41440-arch/nayes-status/actions/workflows/headlines.yml/runs?per_page=1" --jq '.workflow_runs[0]|"\(.id) \(.status) \(.created_at)"'); case "$S" in *completed*) break;; esac; sleep 5; done; echo $S
+rm -rf h; mkdir h; gh api repos/simcha41440-arch/nayes-status/actions/runs/${S%% *}/logs > h.zip && unzip -oq h.zip -d h && sed 's/^[0-9T:.-]*Z //' h/0_h.txt > h.txt; FROM=$2 python3 -I - <<'P'
+import re,os
+f=int(os.environ["FROM"]);src="";n=0;seen=set()
+bad="הורוסקופ|נטפליקס|כדורגל|כדורסל|שיווקי|מבצע|ynet מבזקים|אבו עלי"
+for l in open("h.txt",encoding="utf8"):
+    if l.startswith("#####"): src=l.strip()[6:]; continue
+    m=re.match(r"- (\d\d):(\d\d) (.*)",l)
+    if not m or int(m[1]+m[2])<f or not re.search("[א-ת]",l) or re.search(bad,src+l): continue
+    t=re.sub(r"https?://\S+|\[תמונה.*|\[וידאו.*","",m[3])[:300]
+    if t[:40] in seen: continue
+    seen.add(t[:40]); n+=1
+    if n<=70: print(src[:12],"|",m[1]+":"+m[2],t)
+P
