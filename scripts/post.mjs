@@ -88,7 +88,10 @@ if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("repo:")) {
 }
 if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
   // לא נמצאה תמונה מתאימה: המבזק עולה בלי תמונה ולא נעצר
-  try { Object.assign(media, await commons(process.env.POST_IMAGE)); } catch (e) { console.log("בלי תמונה:", e.message); }
+  // אפשר לתת כמה חיפושים מופרדים ב-";;" (מהמדויק לכללי): הראשון שנמצאת בו תמונה מאושרת קובע
+  for (const spec of process.env.POST_IMAGE.split(";;").map((x) => x.trim()).filter((x) => x.startsWith("commons:"))) {
+    try { Object.assign(media, await commons(spec)); break; } catch (e) { console.log("בלי תמונה:", e.message); }
+  }
   // לא נמצאה תמונה שקשורה ישירות לידיעה: לא מדביקים תמונה כללית (דגל, גלובוס וכו'). בלי תמונה — המבזק לא יתפרסם.
 }
 if (!POST_TITLE || !POST_SUMMARY) throw new Error("חסרים כותרת או טקסט");
