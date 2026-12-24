@@ -12,20 +12,27 @@ const clip = (s = "", n = 230) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 const hhmm = (t) => new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
 
 const lim = (p, ms = 20000) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
-for (const s of sources) {
+// כל המקורות במקביל; הפלט של כל מקור נאסף ומודפס יחד
+const scan = async (s) => {
+  const out = [];
   try {
     if (s.type === "telegram") {
       const { posts } = await lim(readTelegram(s.channel));
       const fresh = posts.filter((p) => Date.parse(p.date) > since);
-      if (!fresh.length) continue;
-      console.log(`\n##### ${s.name} (טלגרם)`);
-      for (const p of fresh.slice(0, 8)) console.log(`- ${hhmm(p.date)} ${clip(p.text, 260)} ${p.videos.length ? "[וידאו " + p.videos[0] + "]" : ""}${p.photos.length ? "[תמונה " + p.photos[0] + "]" : ""}`);
+      if (!fresh.length) return out;
+      out.push(`\n##### ${s.name} (טלגרם)`);
+      for (const p of fresh.slice(0, 8)) out.push(`- ${hhmm(p.date)} ${clip(p.text, 260)} ${p.videos.length ? "[וידאו " + p.videos[0] + "]" : ""}${p.photos.length ? "[תמונה " + p.photos[0] + "]" : ""}`);
     } else {
       const feed = await lim(parser.parseURL(s.url));
       const fresh = (feed.items || []).filter((i) => Date.parse(i.isoDate || i.pubDate || "") > since);
-      if (!fresh.length) continue;
-      console.log(`\n##### ${s.name}`);
-      for (const i of fresh.slice(0, 8)) console.log(`- ${hhmm(i.isoDate || i.pubDate)} ${clip(i.title, 140)} | ${clip(i.contentSnippet || i.content || "", 200)} | ${i.link}`);
+      if (!fresh.length) return out;
+      out.push(`\n##### ${s.name}`);
+      for (const i of fresh.slice(0, 8)) out.push(`- ${hhmm(i.isoDate || i.pubDate)} ${clip(i.title, 140)} | ${clip(i.contentSnippet || i.content || "", 200)} | ${i.link}`);
     }
-  } catch (e) { console.log(`\n##### ${s.name}: שגיאה ${String(e.message).slice(0, 60)}`); }
-}
+  } catch (e) { out.push(`\n##### ${s.name}: שגיאה ${String(e.message).slice(0, 60)}`); }
+  return out;
+};
+const all = await Promise.all(sources.map(scan));
+console.log(all.flat().join("\n"));
+// חיבורים שנשארו פתוחים לא יחזיקו את התהליך
+process.stdout.write("", () => process.exit(0));
