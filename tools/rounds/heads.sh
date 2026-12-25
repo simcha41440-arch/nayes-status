@@ -11,7 +11,7 @@ for l in open("h.txt",encoding="utf8"):
     if l.startswith("#####"): src=l.strip()[6:]; continue
     m=re.match(r"- (\d\d):(\d\d) (.*)",l)
     if not m or not ok(int(m[1]+m[2])) or not re.search("[א-ת]",l) or re.search(bad,src+l): continue
-    t=re.sub(r"https?://\S+|\[תמונה.*|\[וידאו.*","",m[3])[:300]
+    t=re.sub(r"https?://\S+|\[תמונה.*|\[וידאו.*","",m[3])[:900]
     if t[:40] in seen: continue
     seen.add(t[:40]); n+=1
     if n<=70: print(src[:12],"|",m[1]+":"+m[2],t)
