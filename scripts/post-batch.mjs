@@ -8,6 +8,7 @@ for (const p of posts) {
   const r = spawnSync("node", ["scripts/post.mjs"], { env, encoding: "utf8" });
   const out = `${r.stdout || ""}${r.stderr || ""}`.split("\n").filter((l) => /פורסם|עודכן|תמונה|בלי תמונה|Error/.test(l)).join(" | ");
   console.log(r.status === 0 ? "✓" : "✗", p.title, "→", (out.length > 700 ? out.slice(0, 350) + " … " + out.slice(-350) : out));
+  const pic = [...`${r.stdout || ""}`.matchAll(/^תמונה: (.*)$/gm)].pop(); if (pic) console.log("סיכום תמונה:", pic[1]);
   r.status === 0 ? ok++ : fail++;
 }
 console.log(`סיכום: ${ok} פורסמו, ${fail} נכשלו`);
