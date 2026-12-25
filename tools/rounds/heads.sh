@@ -14,5 +14,5 @@ for l in open("h.txt",encoding="utf8"):
     t=re.sub(r"https?://\S+|\[תמונה.*|\[וידאו.*","",m[3])[:900]
     if t[:40] in seen: continue
     seen.add(t[:40]); n+=1
-    if n<=70: print(src[:12],"|",m[1]+":"+m[2],t)
+    if n<=int(os.environ.get("MAX","70")): print(src[:12],"|",m[1]+":"+m[2],t)
 P
