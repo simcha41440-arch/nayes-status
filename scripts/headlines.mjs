@@ -21,13 +21,13 @@ const scan = async (s) => {
       const fresh = posts.filter((p) => Date.parse(p.date) > since);
       if (!fresh.length) return out;
       out.push(`\n##### ${s.name} (טלגרם)`);
-      for (const p of fresh.slice(0, 8)) out.push(`- ${hhmm(p.date)} ${clip(p.text, 900)} ${p.videos.length ? "[וידאו " + p.videos[0] + "]" : ""}${p.photos.length ? "[תמונה " + p.photos[0] + "]" : ""}`);
+      for (const p of fresh.slice(0, 20)) out.push(`- ${hhmm(p.date)} ${clip(p.text, 900)} ${p.videos.length ? "[וידאו " + p.videos[0] + "]" : ""}${p.photos.length ? "[תמונה " + p.photos[0] + "]" : ""}`);
     } else {
       const feed = await lim(parser.parseURL(s.url));
       const fresh = (feed.items || []).filter((i) => Date.parse(i.isoDate || i.pubDate || "") > since);
       if (!fresh.length) return out;
       out.push(`\n##### ${s.name}`);
-      for (const i of fresh.slice(0, 8)) out.push(`- ${hhmm(i.isoDate || i.pubDate)} ${clip(i.title, 140)} | ${clip(i.contentSnippet || i.content || "", 200)} | ${i.link}`);
+      for (const i of fresh.slice(0, 15)) out.push(`- ${hhmm(i.isoDate || i.pubDate)} ${clip(i.title, 140)} | ${clip(i.contentSnippet || i.content || "", 200)} | ${i.link}`);
     }
   } catch (e) { out.push(`\n##### ${s.name}: שגיאה ${String(e.message).slice(0, 60)}`); }
   return out;
