@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { db, makeSlug } from "../api/_lib/db.js";
-import { checkFrames } from "../api/_lib/ai.js";
 const run = promisify(execFile);
 // ffmpeg מוכן מראש (בלי התקנה איטית בשרת)
 const FFMPEG = (await import("ffmpeg-static").catch(() => ({}))).default || "ffmpeg";
@@ -51,12 +50,11 @@ const frames = await Promise.all((await readdir(dir)).sort().map(async (f) => {
   const buffer = await readFile(path.join(dir, f));
   return { base64: buffer.toString("base64"), mediaType: "image/jpeg", buffer };
 }));
-// סרטון שבעל האתר עצמו מעלה: עולה בלי בדיקה (הבדיקה האוטומטית היא רק לתוכן שעולה לבד או שגולשים שולחים)
-if (SOURCE || process.env.SKIP_CHECK !== "true") {
-  const check = await checkFrames(frames, SOURCE && process.env.POST_OUTLET
-    ? `הסרטון נלקח באישור מהערוץ "${process.env.POST_OUTLET}" ומתפרסם עם קרדיט אליו, לכן סימן מים של הערוץ הזה עצמו מותר. סימן מים של כל גוף אחר, וכל שאר כללי המדיניות, נשארים בתוקף.` : "");
-  if (!check.approved) throw new Error("הסרטון לא עבר בדיקה: " + check.reason);
-  console.log("✓ הסרטון עבר בדיקה");
+// בלי בדיקת API (איסור מפורש של בעל האתר, 26.12). סרטון ממקור: בשלב האיסוף נוצר גיליון פריימים, ורק אחרי צפייה בו הסרטון מתפרסם.
+if (process.env.STAGE_DIR) {
+  await run(FFMPEG, ["-v", "error", "-y", "-i", file, "-vf", `fps=${Math.min(2, N / dur)},scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2,tile=8x5`, "-frames:v", "1", file.replace(/\.mp4$/, ".jpg")]);
+  console.log("גיליון פריימים מוכן, אורך", dur);
+  process.exit(0);
 }
 
 // המרה לפורמט שמתנגן בכל דפדפן: H.264 + AAC, ‏yuv420p, ובלי תלות בסוף הקובץ (faststart)
