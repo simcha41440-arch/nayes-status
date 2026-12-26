@@ -8,7 +8,7 @@ G="כל תמונה כללית מתאימה: נוף, מבנה, רחוב או חפ
 O="התמונה המקורית של הידיעה, מאתר החדשות שפרסם אותה. מותרים גברים, אנשי ציבור, זירות אירוע ורכבים. לפסול אם מופיעה אישה או ילדה, גם ברקע או בתמונה בתוך תמונה, וגם מסגד, כנסייה או סמל של דת אחרת, לוגו בלבד, גופה או פציעה קשה. הידיעה: "
 def spec(q,ti):
     if q.startswith("@"):  # @N = התמונה של כותרת מספר N מ-heads.sh
-        q,src=json.load(open("/tmp/nayes-links.json"))[int(q[1:])]
+        q,src=json.load(open("/tmp/nayes-links.json"))[int(q[1:])][:2]
         return q+"|"+O+ti+("|"+src.replace("(טלגרם)","").strip() if q.startswith("img:") else "")
     if q.startswith("page:"): return q+"|"+O+ti
     return "commons:"+(q if q.count("|")==2 else q+"|"+G+". התמונה נבחרה לידיעה: "+ti+". לפסול תמונה זרה לגמרי או מטעה, למשל כלי נשק בידיעה כלכלית")
