@@ -18,5 +18,9 @@ now=datetime.now(timezone.utc); L=len(ns["N"])
 for i,(t,s,ti,su,b,im) in enumerate(ns["N"]):
     at=(datetime.strptime(ns["DAY"]+" "+t,"%Y-%m-%d %H:%M")-timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:00Z")
     if SLOTS: at=(now+timedelta(minutes=15*(i*4//max(L,4)))).strftime("%Y-%m-%dT%H:%M:00Z")
+    vids=[q for q in im if q.startswith("v@")]; im=[q for q in im if not q.startswith("v@")]  # v@N = הסרטון של כותרת N, קודם לתמונות
     out.append({"at":at,"category":"news","source":s,"title":ti,"summary":su or b.split(",")[0]+".","body":b,"image":";;".join(spec(q,ti) for q in im)})
+    if vids:
+        l=json.load(open("/tmp/nayes-links.json"))[int(vids[0][2:])]
+        out[-1]["video"]=(l[2] or l[0].split(":",1)[1])+"|"+l[1].replace("(טלגרם)","").strip()
 print(json.dumps(out,ensure_ascii=False))

@@ -11,6 +11,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --omit=dev && npm install --no-save sharp@0.34
+      - if: contains(inputs.posts, '"video"')
+        run: npm install --no-save sharp@0.34 ffmpeg-static ffprobe-static
       - run: node scripts/post-batch.mjs
         env:
           POSTS: ${{ inputs.posts }}
