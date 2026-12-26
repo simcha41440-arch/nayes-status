@@ -71,6 +71,39 @@ async function commonsBy(sort, spec, anyYear = process.env.POST_HISTORIC === "1"
   }
   throw new Error("לא נמצאה תמונה מתאימה בוויקישיתוף");
 }
+// תמונה מכתבת המקור (בעל האתר מסר ב-26.12 שקיבל אישור מהמקורות, ושביקשו לשנות מעט את זווית התמונה):
+// POST_IMAGE="page:כתובת הכתבה|מה צריך להיראות" או "img:כתובת התמונה|...|שם המקור". חיתוך קל, בדיקת AI כרגיל, וקרדיט תמיד.
+const entity = (x) => x.replace(/&quot;|&#34;|\\"/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ");
+async function fromSource(spec) {
+  const direct = spec.startsWith("img:");
+  const [url, want = "", outlet = ""] = spec.slice(spec.indexOf(":") + 1).split("|").map((x) => x.trim());
+  if (!/^https:\/\//.test(url)) throw new Error("כתובת מקור לא תקינה");
+  let src = url, by = "";
+  if (!direct) {
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; NayesStatusBot/1.0)" }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`הכתבה לא נפתחה (${r.status})`);
+    const html = await r.text();
+    const tag = (html.match(/<meta[^>]+>/g) || []).find((t) => /["']og:image["']/.test(t));
+    src = entity((/content=["']([^"']+)["']/.exec(tag || "") || [])[1] || "");
+    if (!src) throw new Error("אין תמונה בכתבה");
+    by = strip(entity((/צילום:\s*([^<\n]{2,80})/.exec(html) || [])[1] || "")).split(/["|\\{}\]]/)[0].replace(/[),.\s]+$/, "").slice(0, 50);
+  }
+  const r = await fetch(src, { headers: { "User-Agent": "Mozilla/5.0 (compatible; NayesStatusBot/1.0)" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`התמונה לא ירדה (${r.status})`);
+  const sharp = (await import("sharp")).default;
+  const img = sharp(Buffer.from(await r.arrayBuffer())).rotate();
+  const { width: w0, height: h0, orientation } = await img.metadata();
+  const [w, h] = orientation >= 5 ? [h0, w0] : [w0, h0];
+  if (w < 400) throw new Error("התמונה קטנה מדי");
+  const buffer = await img.extract({ left: Math.round(w * 0.08), top: Math.round(h * 0.05), width: Math.round(w * 0.87), height: Math.round(h * 0.89) })
+    .resize({ width: 1280, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+  const stored = await checkAndStore({ buffer, type: "image/jpeg" }, want || undefined);
+  if (!stored.approved) throw new Error("נפסלה: " + stored.reason);
+  const site = outlet || new URL(url).hostname.replace(/^www\./, "").replace(/\.co\.il$|\.com$/, "");
+  const credit = by && !by.includes(site) ? `צילום: ${by} / ${site}` : `צילום: ${by || site}`;
+  console.log(`תמונה: ${src} [${credit}]`);
+  return { image_url: stored.url, image_credit: credit };
+}
 // הורדת מבזקים מהאתר: POST_UNPUBLISH=slug1,slug2
 if (process.env.POST_UNPUBLISH) {
   const slugs = process.env.POST_UNPUBLISH.split(",").map((x) => x.trim()).filter(Boolean);
@@ -93,11 +126,11 @@ if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("repo:")) {
   if (!stored.approved) throw new Error("התמונה לא עברה בדיקה: " + stored.reason);
   Object.assign(media, { image_url: stored.url, image_credit: POST_CREDIT || null });
 }
-if (process.env.POST_IMAGE && process.env.POST_IMAGE.startsWith("commons:")) {
+if (process.env.POST_IMAGE && /^(commons|page|img):/.test(process.env.POST_IMAGE)) {
   // לא נמצאה תמונה מתאימה: המבזק עולה בלי תמונה ולא נעצר
   // אפשר לתת כמה חיפושים מופרדים ב-";;" (מהמדויק לכללי): הראשון שנמצאת בו תמונה מאושרת קובע
-  for (const spec of process.env.POST_IMAGE.split(";;").map((x) => x.trim()).filter((x) => x.startsWith("commons:"))) {
-    try { Object.assign(media, await commons(spec)); break; } catch (e) { console.log("בלי תמונה:", e.message); }
+  for (const spec of process.env.POST_IMAGE.split(";;").map((x) => x.trim()).filter((x) => /^(commons|page|img):/.test(x))) {
+    try { Object.assign(media, spec.startsWith("commons:") ? await commons(spec) : await fromSource(spec)); break; } catch (e) { console.log("בלי תמונה:", e.message); }
   }
   // לא נמצאה תמונה שקשורה ישירות לידיעה: לא מדביקים תמונה כללית (דגל, גלובוס וכו'). בלי תמונה — המבזק לא יתפרסם.
 }
