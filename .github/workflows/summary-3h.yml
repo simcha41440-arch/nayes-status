@@ -1,7 +1,6 @@
 name: סיכום כל שלוש שעות
 on:
-  schedule:
-    - cron: "5 4,7,10,13,16,19 * * *"   # 06:05, 09:05, 12:05, 15:05, 18:05, 21:05 שעון ישראל (חורף)
+  # הלו"ז בוטל 26.12: כל סיכום חייב את חשבון ה-API של בעל האתר
   workflow_dispatch:
 jobs:
   run:
@@ -20,6 +19,5 @@ jobs:
           SUMMARY_HOURS: "3.2"
           SUMMARY_MIN: "3"
           SUMMARY_DRY: "false"
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

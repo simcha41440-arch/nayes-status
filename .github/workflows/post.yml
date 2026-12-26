@@ -38,4 +38,3 @@ jobs:
           POST_IMAGE: ${{ inputs.image }}
           POST_AT: ${{ inputs.at }}
           POST_HISTORIC: ${{ inputs.historic }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
