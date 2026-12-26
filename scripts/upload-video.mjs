@@ -53,7 +53,8 @@ const frames = await Promise.all((await readdir(dir)).sort().map(async (f) => {
 }));
 // סרטון שבעל האתר עצמו מעלה: עולה בלי בדיקה (הבדיקה האוטומטית היא רק לתוכן שעולה לבד או שגולשים שולחים)
 if (SOURCE || process.env.SKIP_CHECK !== "true") {
-  const check = await checkFrames(frames);
+  const check = await checkFrames(frames, SOURCE && process.env.POST_OUTLET
+    ? `הסרטון נלקח באישור מהערוץ "${process.env.POST_OUTLET}" ומתפרסם עם קרדיט אליו, לכן סימן מים של הערוץ הזה עצמו מותר. סימן מים של כל גוף אחר, וכל שאר כללי המדיניות, נשארים בתוקף.` : "");
   if (!check.approved) throw new Error("הסרטון לא עבר בדיקה: " + check.reason);
   console.log("✓ הסרטון עבר בדיקה");
 }

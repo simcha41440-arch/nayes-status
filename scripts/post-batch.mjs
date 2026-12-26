@@ -20,7 +20,7 @@ async function sourceVideo(p) {
   if (Number(r.headers.get("content-length")) > 80e6) throw new Error("הסרטון גדול מדי");
   const file = path.join(await mkdtemp(path.join(tmpdir(), "src-")), "v.mp4");
   await writeFile(file, Buffer.from(await r.arrayBuffer()));
-  const v = spawnSync("node", ["scripts/upload-video.mjs", file], { encoding: "utf8", env: { ...process.env, FROM_SOURCE: "1",
+  const v = spawnSync("node", ["scripts/upload-video.mjs", file], { encoding: "utf8", env: { ...process.env, FROM_SOURCE: "1", POST_OUTLET: outlet || "",
     POST_TITLE: p.title, POST_SUMMARY: p.summary, POST_BODY: p.body || "", POST_CATEGORY: p.category || "general", POST_SOURCE: p.source || "",
     POST_AT: p.at || "", POST_SLUG: p.slug || "", POST_CREDIT: `וידאו: ${outlet || p.source}` } });
   if (v.status !== 0) throw new Error((/Error: (.*)/.exec(v.stderr) || [, "נכשל"])[1].slice(0, 300));
