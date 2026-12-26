@@ -89,6 +89,7 @@ async function fromSource(spec) {
     by = strip(entity((/צילום:\s*([^<\n]{2,80})/.exec(html) || [])[1] || "")).split(/"(?![א-ת])|[|\\{}\]]/)[0].replace(/[),.\s]+$/, "").slice(0, 50);
   }
   // צילום שפורסם שם לפי סעיף 27א (צלם לא ידוע): לא שייך לאתר המקור, ולכן האישור שלו לא מכסה אותו
+  by = by.replace(/['"]?\s*\/?>.*$/, "").trim(); // שאריות של תגית
   if (/27\s*א/.test(by)) throw new Error("צילום לפי סעיף 27א, לא של אתר המקור");
   const r = await fetch(src, { headers: { "User-Agent": "Mozilla/5.0 (compatible; NayesStatusBot/1.0)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`התמונה לא ירדה (${r.status})`);
