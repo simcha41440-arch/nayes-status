@@ -4,12 +4,19 @@ name: צינור חדשות
 # (התזמון של GitHub לבד מתעכב לפעמים בשעות, לכן הוא רק גיבוי פעם בשעה.)
 on:
   schedule:
-    - cron: "7 * * * *"      # גיבוי: אם הלולאה נעצרה מסיבה כלשהי, היא חוזרת תוך שעה
+    # גיבוי: אם הלולאה נעצרה מסיבה כלשהי, היא חוזרת תוך שעה. לא בשבת (בקשת בעל האתר 26.12). השעות ב-UTC
+    - cron: "7 * * * 0-4"
+    - cron: "7 0-11 * * 5"
+    - cron: "7 19-23 * * 6"
   workflow_dispatch: {}        # הפעלה ידנית מלשונית Actions
 
 concurrency:
   group: news-pipeline
   cancel-in-progress: false
+
+# שבת: מיום שישי 13:00 UTC (15:00/16:00 בישראל) עד שבת 19:00 UTC (21:00/22:00)
+env:
+  IS_SHABBAT: '[ "$(date -u +%u%H)" -ge 513 ] && [ "$(date -u +%u%H)" -lt 619 ]'
 
 permissions:
   contents: read
@@ -31,6 +38,7 @@ jobs:
           while [ "$(date +%s)" -lt "$end" ]; do
             start=$(date +%s)
             git pull -q origin main || true          # עדכוני קוד נכנסים בלי לחכות לסבב הבא
+            if eval "$IS_SHABBAT"; then echo "שבת: לא פועלים."; exit 0; fi
             if [ -f pipeline/PAUSED ]; then echo "החדשות מושהות (pipeline/PAUSED)."; exit 0; fi
             timeout 13m node pipeline/run.mjs || echo "הריצה נכשלה או נמשכה יותר מדי. ממשיכים."
             wait_for=$(( 900 - ($(date +%s) - start) ))
@@ -51,6 +59,7 @@ jobs:
         if: always()
         run: |
           git pull -q origin main || true
+          if eval "$IS_SHABBAT"; then echo "שבת: לא פועלים."; exit 0; fi
           if [ -f pipeline/PAUSED ]; then echo "מושהה: לא מפעילים מחדש."; exit 0; fi
           gh workflow run news-pipeline.yml --ref main --repo "${{ github.repository }}"
         env:
