@@ -86,8 +86,10 @@ async function fromSource(spec) {
     const tag = (html.match(/<meta[^>]+>/g) || []).find((t) => /["']og:image["']/.test(t));
     src = entity((/content=["']([^"']+)["']/.exec(tag || "") || [])[1] || "");
     if (!src) throw new Error("אין תמונה בכתבה");
-    by = strip(entity((/צילום:\s*([^<\n]{2,80})/.exec(html) || [])[1] || "")).split(/["|\\{}\]]/)[0].replace(/[),.\s]+$/, "").slice(0, 50);
+    by = strip(entity((/צילום:\s*([^<\n]{2,80})/.exec(html) || [])[1] || "")).split(/"(?![א-ת])|[|\\{}\]]/)[0].replace(/[),.\s]+$/, "").slice(0, 50);
   }
+  // צילום שפורסם שם לפי סעיף 27א (צלם לא ידוע): לא שייך לאתר המקור, ולכן האישור שלו לא מכסה אותו
+  if (/27\s*א/.test(by)) throw new Error("צילום לפי סעיף 27א, לא של אתר המקור");
   const r = await fetch(src, { headers: { "User-Agent": "Mozilla/5.0 (compatible; NayesStatusBot/1.0)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`התמונה לא ירדה (${r.status})`);
   const sharp = (await import("sharp")).default;
